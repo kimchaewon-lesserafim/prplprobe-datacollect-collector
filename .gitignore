@@ -1,0 +1,8 @@
+.vscode
+output
+openwrt
+yocto
+CMakeCache.txt
+CMakeFiles
+cmake_install.cmake
+/Makefile
