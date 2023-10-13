@@ -5,7 +5,7 @@
 ulimit -c ${ULIMIT_CONFIGURATION:-0}
 
 start() {
-    /usr/lib/prplprobe/collectors/prplprobe-boot-collector &
+    /usr/lib/prplprobe/collectors/prplprobe-boot-collector
 }
 
 stop() {
