@@ -32,6 +32,8 @@ target_include_directories(prplprobe-boot-collector PRIVATE ${CMAKE_CURRENT_SOUR
 set_target_properties(prplprobe-boot-collector PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(prplprobe-boot-collector PRIVATE boot_obj)
 
+install(TARGETS prplprobe-boot-collector RUNTIME DESTINATION "usr/lib/prplprobe/collectors")
+
 # test
 if(COVERAGE)
     set(SRCDIR ${CMAKE_CURRENT_SOURCE_DIR}/src)
