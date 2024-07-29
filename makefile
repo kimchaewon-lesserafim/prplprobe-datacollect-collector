@@ -1,32 +1,44 @@
--include $(CONFIGDIR)/components.config
+include makefile.inc
 
-export INSTALL ?= install
-export PKG_CONFIG_LIBDIR ?= /usr/lib/pkgconfig
-export BINDIR ?= /usr/bin
-export LIBDIR ?= /usr/lib
-export SLIBDIR ?= /usr/lib
-export LUALIBDIR ?= /usr/lib/lua
-export INCLUDEDIR ?= /usr/include
-export INITDIR ?= /etc/init.d
-export ACLDIR ?= /etc/acl
-export DOCDIR ?= $(D)/usr/share/doc/prplprobe-boot-collector
-export PROCMONDIR ?= /usr/lib/processmonitor/scripts
-export RESETDIR ?= /etc/reset
-export MACHINE ?= $(shell $(CC) -dumpmachine)
+NOW = $(shell date +"%Y-%m-%d(%H:%M:%S %z)")
 
-export COMPONENT = prplprobe-boot-collector
+# Extra destination directories
+PKGDIR = ./output/$(MACHINE)/pkg/
 
-compile:
-	$(MAKE) -C cmake all
+define create_changelog
+	@$(ECHO) "Update changelog"
+	mv CHANGELOG.md CHANGELOG.md.bak
+	head -n 9 CHANGELOG.md.bak > CHANGELOG.md
+	$(ECHO) "" >> CHANGELOG.md
+	$(ECHO) "## Release $(VERSION) - $(NOW)" >> CHANGELOG.md
+	$(ECHO) "" >> CHANGELOG.md
+	$(GIT) log --pretty=format:"- %s" $$($(GIT) describe --tags | grep -v "merge" | cut -d'-' -f1)..HEAD  >> CHANGELOG.md
+	$(ECHO) "" >> CHANGELOG.md
+	tail -n +10 CHANGELOG.md.bak >> CHANGELOG.md
+	rm CHANGELOG.md.bak
+endef
+
+# targets
+all:
+	$(MAKE) -C src all
 
 clean:
-	$(MAKE) -C cmake clean
+	$(MAKE) -C src clean
 
-install:
-	$(INSTALL) -D -p -m 0755 $(COMPONENT) $(D)/usr/lib/prplprobe/collectors/$(COMPONENT)
-	$(INSTALL) -D -p -m 0755 scripts/$(COMPONENT).sh $(D)$(INITDIR)/$(COMPONENT)
-	$(INSTALL) -D -p -m 0644 config/boot-collector.cfg.default $(D)$(CONFIG_SAH_PRPLPROBE_BOOT_COLLECTOR_PERSIST_PATH)/boot-collector.cfg.default
+install: all
+	$(INSTALL) -D -p -m 0755 output/$(MACHINE)/object/$(COMPONENT).so $(DEST)/usr/lib/prplprobe/collectors/$(COMPONENT)
+	$(INSTALL) -D -p -m 0755 scripts/$(COMPONENT).sh $(DEST)$(INITDIR)/$(COMPONENT)
+	$(INSTALL) -D -p -m 0644 config/boot-collector.cfg.default $(DEST)$(CONFIG_SAH_PRPLPROBE_BOOT_COLLECTOR_PERSIST_PATH)/boot-collector.cfg.default
 
-.PHONY: compile clean install
+package: all
+	$(INSTALL) -D -p -m 0755 output/$(MACHINE)/object/$(COMPONENT).so $(PKGDIR)/usr/lib/prplprobe/collectors/$(COMPONENT)
+	$(INSTALL) -D -p -m 0755 scripts/$(COMPONENT).sh $(PKGDIR)$(INITDIR)/$(COMPONENT)
+	$(INSTALL) -D -p -m 0644 config/boot-collector.cfg.default $(PKGDIR)$(CONFIG_SAH_PRPLPROBE_BOOT_COLLECTOR_PERSIST_PATH)/boot-collector.cfg.default
+	cd $(PKGDIR) && $(TAR) -czvf ../$(COMPONENT)-$(VERSION).tar.gz .
+	cp $(PKGDIR)../$(COMPONENT)-$(VERSION).tar.gz .
+	make -C packages
 
+changelog:
+	$(call create_changelog)
 
+.PHONY: all clean changelog install package

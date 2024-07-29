@@ -60,12 +60,42 @@
 **
 ****************************************************************************/
 
-/*
-    Main file for main function
- */
+#include <debug/sahtrace.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <sys/stat.h>
+#include <string.h>
+#include <datacollect/datacollect.h>
 
-#include "boot.h"
 
-int main() {
-    return boot();
+#define ME "boot"
+
+int main(void) {
+    sahTraceOpen("dc-boot", TRACE_TYPE_SYSLOG);
+    sahTraceAddZone(500, ME);
+    sahTraceAddZone(500, "dc_lib");
+    sahTraceSetLevel(500);
+
+    //float seconds = 0;
+    char sec[32];
+    FILE *fileSource = fopen("/proc/uptime", "r");
+    
+    SAH_TRACEZ_ERROR(ME, "Before Init");
+    initDataCollectLib();
+    SAH_TRACEZ_ERROR(ME, "After Init");
+
+    if (fileSource) {
+        // looks at the first line
+        char *fileBuffer = (char *) malloc(1024 * sizeof(char));
+        if (fgets(fileBuffer, 1024, fileSource) != NULL) {
+            sscanf(fileBuffer, "%s %*f", sec);
+            SAH_TRACEZ_ERROR(ME, "UpTime: %s", sec);
+            dc_logEvent(sec, strlen(sec) + 1);
+        }
+        free(fileBuffer);
+        fclose(fileSource);
+    }
+
+    cleanupDataCollectLib();
+    return 0;
 }
