@@ -28,7 +28,7 @@ CC_PARTS = $(subst -, ,$(CC))
 CC_NAME = $(word $(words $(CC_PARTS)),$(CC_PARTS))
 
 # Target
-COMPONENT = prplprobe-boot-collector
+COMPONENT = eyeson-collector
 ifeq ($(CONFIG_GATEWAY)$(CONFIG_ACCESSPOINT),)
 CONFIG_GATEWAY=y
 endif
@@ -40,10 +40,10 @@ BINDIR ?= $(PREFIX)bin
 INCLUDEDIR ?= $(PREFIX)include
 INITDIR ?= /etc/init.d
 ACLDIR ?= /etc/acl
-DOCDIR ?= $(PREFIX)share/doc/prplprobe-boot-collector
+DOCDIR ?= $(PREFIX)share/doc/eyeson-collector
 PROCMONDIR ?= $(PREFIX)lib/processmonitor/scripts
 
 # default config options
-CONFIG_SAH_PRPLPROBE_BOOT_COLLECTOR_START_ORDER ?= 99
-CONFIG_SAH_PRPLPROBE_BOOT_COLLECTOR_STOP_ORDER ?= 88
-CONFIG_SAH_PRPLPROBE_BOOT_COLLECTOR_PERSIST_PATH ?= /etc/config/prplprobe/collectors/boot
+CONFIG_SAH_DATACOLLECT_EYESON_COLLECTOR_START_ORDER ?= 99
+CONFIG_SAH_DATACOLLECT_EYESON_COLLECTOR_STOP_ORDER ?= 88
+CONFIG_SAH_DATACOLLECT_EYESON_COLLECTOR_PERSIST_PATH ?= /etc/config/datacollect/collectors/$(COMPONENT)

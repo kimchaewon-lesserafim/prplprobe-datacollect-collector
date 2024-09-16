@@ -5,7 +5,7 @@
 ulimit -c ${ULIMIT_CONFIGURATION:-0}
 
 start() {
-    /usr/lib/prplprobe/collectors/prplprobe-boot-collector
+    /usr/lib/datacollect/collectors/eyeson-collector &
 }
 
 stop() {
@@ -24,10 +24,10 @@ case $1 in
         $0 start
         ;;
     debuginfo)
-        echo "TODO debuginfo prplprobe-boot-collector"
+        echo "TODO debuginfo eyeson-collector"
         ;;
     log)
-        echo "TODO log prplprobe-boot-collector"
+        echo "TODO log eyeson-collector"
         ;;
     *)
         echo "Usage : $0 [start|boot|stop|shutdown|restart|debuginfo|log]"

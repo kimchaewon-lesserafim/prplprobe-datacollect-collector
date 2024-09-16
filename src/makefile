@@ -10,12 +10,15 @@ TARGET_SO = $(OBJDIR)/$(COMPONENT).so
 # directories
 # source directories
 SRCDIR = ./
+PROTO_SRCDIR = ../proto
 INCDIR_PRIV = ../include_priv
-INCDIRS = $(INCDIR_PRIV) $(if $(STAGINGDIR), $(STAGINGDIR)/include) $(if $(STAGINGDIR), $(STAGINGDIR)/usr/include)
+INCDIRS = $(INCDIR_PRIV) $(PROTO_SRCDIR) $(if $(STAGINGDIR), $(STAGINGDIR)/include) $(if $(STAGINGDIR), $(STAGINGDIR)/usr/include)
 STAGING_LIBDIR = $(if $(STAGINGDIR), -L$(STAGINGDIR)/lib) $(if $(STAGINGDIR), -L$(STAGINGDIR)/usr/lib)
 
 SOURCES = $(wildcard $(SRCDIR)/*.c)
+PROTO_SOURCES = $(wildcard $(PROTO_SRCDIR)/*pb-c.c)
 OBJECTS = $(addprefix $(OBJDIR)/,$(notdir $(SOURCES:.c=.o)))
+PROTO_OBJECTS = $(addprefix $(OBJDIR)/,$(notdir $(PROTO_SOURCES:.c=.o)))
 
 # compilation and linking flags
 CFLAGS += -Werror -Wall -Wextra \
@@ -32,19 +35,24 @@ else
     CFLAGS += -Wstrict-prototypes -Wold-style-definition -Wnested-externs -std=gnu11
 endif
 
-LDFLAGS += -fPIC $(STAGING_LIBDIR) -ldatacollect -lsahtrace
+LDFLAGS += -fPIC $(STAGING_LIBDIR) -ldatacollect -lsahtrace -lprotobuf-c -lamxc -lamxj -lamxp -lamxd -lamxb -lamxo
 
 # targets
 all: $(TARGET_SO)
 
-$(TARGET_SO): $(OBJECTS)
-	$(CC) -Wl,-soname,$(COMPONENT).so -o $@ $(OBJECTS) $(LDFLAGS)
+$(TARGET_SO): $(OBJECTS) $(PROTO_OBJECTS)
+	$(CC) -Wl,-soname,$(COMPONENT).so -o $@ $(OBJECTS) $(PROTO_OBJECTS) $(LDFLAGS)
 
 -include $(OBJECTS:.o=.d)
+-include $(PROTO_OBJECTS:.o=.d)
 
 $(OBJDIR)/%.o: $(SRCDIR)/%.c | $(OBJDIR)/
 	$(CC) $(CFLAGS) -c -o $@ $<
 	@$(CC) $(CFLAGS) -MM -MP -MT '$(@) $(@:.o=.d)' -MF $(@:.o=.d) $(<)
+
+$(OBJDIR)/%.o: $(PROTO_SRCDIR)/%.c
+	$(CC) -c -o $@ $<
+	@$(CC) -MM -MP -MT '$(@) $(@:.o=.d)' -MF $(@:.o=.d) $(<)
 
 $(OBJDIR)/:
 	$(MKDIR) -p $@

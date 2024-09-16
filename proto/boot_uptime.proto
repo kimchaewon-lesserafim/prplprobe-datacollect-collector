@@ -1,0 +1,14 @@
+syntax = "proto3";
+
+package kpi.boot.v1;
+
+option java_package = "com.softathome.figaro.agent.protobuf.boot.v1";
+option java_multiple_files = true;
+option objc_class_prefix = "EQP";
+
+/**
+ *  * Boot module Uptime event
+ *   */
+message BootUpTime {
+    uint64 timeup = 1; // Device uptime in seconds
+}
