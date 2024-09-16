@@ -1,0 +1,17 @@
+syntax = "proto3";
+
+package kpi.meminfopp.v1;
+
+option java_package = "com.softathome.figaro.agent.protobuf.meminfopp.v1";
+option java_multiple_files = true;
+option objc_class_prefix = "EQP";
+
+/**
+ * MEMINFOPP module Leak event
+ */
+ message MeminfoppLeak {
+  string name = 1; // Name of the process
+  uint64 pid = 2; // Pid of the processus, used to differentiate two processes with the same name
+  uint64 used = 3; // Portion of virtual memory in KibiBytes occupied by the xth process that is held in RAM (VmRss for linux OS)
+  uint64 diff = 4; // Amount of memory used since the last snapshot
+}

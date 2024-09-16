@@ -1,0 +1,18 @@
+syntax = "proto3";
+
+package kpi.meminfo.v1;
+
+option java_package = "com.softathome.figaro.agent.protobuf.meminfo.v1";
+option java_multiple_files = true;
+option objc_class_prefix = "EQP";
+
+/**
+ * MEMINFO module Global event
+ */
+message MeminfoGlobal {
+  uint64 memtotal = 1; // Total usable memory.
+  uint64 memfree = 2; // Amount of physical memory left unused by the system.
+  uint64 memavailable = 3; // An estimate of how much memory is available for starting new applications, without swapping.
+  uint64 buffers = 4; // Amount of physical memory used for file buffers.
+  uint64 cached = 5; // Amount of memory used as cache memory.
+}

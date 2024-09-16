@@ -2,7 +2,7 @@
 **
 ** SPDX-License-Identifier: BSD-2-Clause-Patent
 **
-** SPDX-FileCopyrightText: Copyright (c) 2023 SoftAtHome
+** SPDX-FileCopyrightText: Copyright (c) 2024 SoftAtHome
 **
 ** Redistribution and use in source and binary forms, with or
 ** without modification, are permitted provided that the following
@@ -60,42 +60,47 @@
 **
 ****************************************************************************/
 
-#include <debug/sahtrace.h>
-#include <stdio.h>
-#include <stdlib.h>
-#include <sys/stat.h>
-#include <string.h>
-#include <datacollect/datacollect.h>
-
+#include <boot.h>
 
 #define ME "boot"
 
-int main(void) {
-    sahTraceOpen("dc-boot", TRACE_TYPE_SYSLOG);
-    sahTraceAddZone(500, ME);
-    sahTraceAddZone(500, "dc_lib");
-    sahTraceSetLevel(500);
+#define TYPE_URL_BOOT_UPTIME "type.googleapis.com/kpi.boot.v1.BootUpTime"
 
-    //float seconds = 0;
-    char sec[32];
-    FILE *fileSource = fopen("/proc/uptime", "r");
+void boot_UpTime(void) {
+    // Init the event
+    Prplprobe__Internal__V1__Event e_boot_uptime = PRPLPROBE__INTERNAL__V1__EVENT__INIT;
+    init_event(&e_boot_uptime, "Boot", "UpTime");
     
-    SAH_TRACEZ_ERROR(ME, "Before Init");
-    initDataCollectLib();
-    SAH_TRACEZ_ERROR(ME, "After Init");
+    // KPI to recover
+    Kpi__Boot__V1__BootUpTime kpi = KPI__BOOT__V1__BOOT_UP_TIME__INIT; // Boot UpTime message
 
-    if (fileSource) {
-        // looks at the first line
-        char *fileBuffer = (char *) malloc(1024 * sizeof(char));
-        if (fgets(fileBuffer, 1024, fileSource) != NULL) {
-            sscanf(fileBuffer, "%s %*f", sec);
-            SAH_TRACEZ_ERROR(ME, "UpTime: %s", sec);
-            dc_logEvent(sec, strlen(sec) + 1);
-        }
-        free(fileBuffer);
-        fclose(fileSource);
+    struct sysinfo s_info;
+    int error = sysinfo(&s_info);
+    if (error != 0) {
+        SAH_TRACEZ_ERROR(ME, "code error sysinfo: %d", error);
     }
 
-    cleanupDataCollectLib();
-    return 0;
+    // add KPI to protobuf data type
+    kpi.timeup = s_info.uptime;
+    SAH_TRACEZ_INFO(ME, "Up time read: %ld", s_info.uptime);
+    // Macro to set data to any type of event (in this case for boot uptime)
+    set_event_data(kpi__boot__v1__boot_up_time, e_boot_uptime, kpi, TYPE_URL_BOOT_UPTIME);
+
+    // init ce_batch (of size 1 for Boot Uptime)
+    Io__Cloudevents__V1__CloudEventBatch ce_batch = IO__CLOUDEVENTS__V1__CLOUD_EVENT_BATCH__INIT;
+    init_ce_batch(&ce_batch, 1);
+
+    // Add event to ce_batch
+    add_event_to_batch(&ce_batch, e_boot_uptime);
+
+    // generate and send the event (base64 encoded serialized protobuf message)
+    char *b64_msg = gen_message(&ce_batch);
+    if (b64_msg) {
+        dc_logEvent(b64_msg, strlen(b64_msg) + 1, "Boot");
+        free(b64_msg);
+    }
+    
+    // free all resources
+    del_ce_batch(&ce_batch);
+    del_event(&e_boot_uptime);
 }

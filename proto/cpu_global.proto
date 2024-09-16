@@ -1,0 +1,22 @@
+syntax = "proto3";
+
+package kpi.cpu.v1;
+
+option java_package = "com.softathome.figaro.agent.protobuf.cpu.v1";
+option java_multiple_files = true;
+option objc_class_prefix = "EQP";
+
+/**
+ * CPU module Global event
+ */
+message CpuGlobal {
+  uint32 cpu_user = 1; // Time spent in user mode with low priority
+  uint32 cpu_nice = 2; // Time spent in nice
+  uint32 cpu_system = 3; // Time spent in system mode
+  uint32 cpu_idle = 4; // Time spent in the idle task
+  uint32 cpu_iowait = 5; // Time waiting for I/O to complete
+  uint32 cpu_irq = 6; // Time servicing interrupts
+  uint32 cpu_softirq = 7; // Time servicing softirqs
+  uint32 cpu_steal_time = 8; // Time spent in other operating systems when running in a virtualized environment
+  uint32 cpu_guest_system = 9; // Time spent running a virtual CPU for guest systems
+}

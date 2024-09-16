@@ -1,0 +1,19 @@
+syntax = "proto3";
+
+package kpi.cpupp.v1;
+
+option java_package = "com.softathome.figaro.agent.protobuf.cpupp.v1";
+option java_multiple_files = true;
+option objc_class_prefix = "EQP";
+
+/**
+ * CPUPP module Top10 event
+ */
+ message CpuppTop10 {
+  uint32 rank = 1; // Position of the process in the top 10 most consuming process
+  string name = 2; // Name of the process
+  uint32 pid = 3; // Pid of the process
+  uint32 systemtimeticks = 4; // Cpu System time ticks since the last snapshot
+  uint32 usertimeticks = 5; // Cpu User time ticks since the last snapshot
+  uint32 percentagecpu = 6; // Percentage of cpu used by the process
+}

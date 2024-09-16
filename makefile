@@ -20,20 +20,20 @@ endef
 
 # targets
 all:
+	$(MAKE) -C proto all
 	$(MAKE) -C src all
 
 clean:
+	$(MAKE) -C proto clean
 	$(MAKE) -C src clean
 
 install: all
-	$(INSTALL) -D -p -m 0755 output/$(MACHINE)/object/$(COMPONENT).so $(DEST)/usr/lib/prplprobe/collectors/$(COMPONENT)
+	$(INSTALL) -D -p -m 0755 output/$(MACHINE)/object/$(COMPONENT).so $(DEST)/usr/lib/datacollect/collectors/$(COMPONENT)
 	$(INSTALL) -D -p -m 0755 scripts/$(COMPONENT).sh $(DEST)$(INITDIR)/$(COMPONENT)
-	$(INSTALL) -D -p -m 0644 config/boot-collector.cfg.default $(DEST)$(CONFIG_SAH_PRPLPROBE_BOOT_COLLECTOR_PERSIST_PATH)/boot-collector.cfg.default
 
 package: all
-	$(INSTALL) -D -p -m 0755 output/$(MACHINE)/object/$(COMPONENT).so $(PKGDIR)/usr/lib/prplprobe/collectors/$(COMPONENT)
+	$(INSTALL) -D -p -m 0755 output/$(MACHINE)/object/$(COMPONENT).so $(PKGDIR)/usr/lib/datacollect/collectors/$(COMPONENT)
 	$(INSTALL) -D -p -m 0755 scripts/$(COMPONENT).sh $(PKGDIR)$(INITDIR)/$(COMPONENT)
-	$(INSTALL) -D -p -m 0644 config/boot-collector.cfg.default $(PKGDIR)$(CONFIG_SAH_PRPLPROBE_BOOT_COLLECTOR_PERSIST_PATH)/boot-collector.cfg.default
 	cd $(PKGDIR) && $(TAR) -czvf ../$(COMPONENT)-$(VERSION).tar.gz .
 	cp $(PKGDIR)../$(COMPONENT)-$(VERSION).tar.gz .
 	make -C packages

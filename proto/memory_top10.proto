@@ -1,0 +1,18 @@
+syntax = "proto3";
+
+package kpi.meminfopp.v1;
+
+option java_package = "com.softathome.figaro.agent.protobuf.meminfopp.v1";
+option java_multiple_files = true;
+option objc_class_prefix = "EQP";
+
+/**
+ * MEMINFOPP module Leak event
+ */
+message MeminfoppTop10 {
+  uint64 rank = 1; // Position in the ranking of the xth most consuming processes (based on UsedMemory)
+  string name = 2; // Name of the xth most consuming process
+  uint64 pid = 3; // Pid of the xth most consuming process
+  uint64 usedmemory = 4; // Portion of virtual memory in KibiBytes occupied by the xth process that is held in RAM (VmRss for linux OS)
+  uint64 memory = 5; // Portion of virtual memory in KibiBytes reserved by the xth process (VmSize for linux OS)
+}

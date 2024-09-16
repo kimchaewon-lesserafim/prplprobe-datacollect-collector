@@ -10,3 +10,4 @@ build.ninja
 cmake_install.cmake
 /Makefile
 prplprobe-boot-collector
+proto/*.pb-c.*
