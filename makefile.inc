@@ -28,7 +28,7 @@ CC_PARTS = $(subst -, ,$(CC))
 CC_NAME = $(word $(words $(CC_PARTS)),$(CC_PARTS))
 
 # Target
-COMPONENT = eyeson-collector
+COMPONENT = datacollect-collector
 ifeq ($(CONFIG_GATEWAY)$(CONFIG_ACCESSPOINT),)
 CONFIG_GATEWAY=y
 endif
@@ -40,10 +40,10 @@ BINDIR ?= $(PREFIX)bin
 INCLUDEDIR ?= $(PREFIX)include
 INITDIR ?= /etc/init.d
 ACLDIR ?= /etc/acl
-DOCDIR ?= $(PREFIX)share/doc/eyeson-collector
+DOCDIR ?= $(PREFIX)share/doc/datacollect-collector
 PROCMONDIR ?= $(PREFIX)lib/processmonitor/scripts
 
 # default config options
-CONFIG_SAH_DATACOLLECT_EYESON_COLLECTOR_START_ORDER ?= 99
-CONFIG_SAH_DATACOLLECT_EYESON_COLLECTOR_STOP_ORDER ?= 88
-CONFIG_SAH_DATACOLLECT_EYESON_COLLECTOR_PERSIST_PATH ?= /etc/config/datacollect/collectors/$(COMPONENT)
+CONFIG_SAH_DATACOLLECT_COLLECTOR_START_ORDER ?= 99
+CONFIG_SAH_DATACOLLECT_COLLECTOR_STOP_ORDER ?= 88
+CONFIG_SAH_DATACOLLECT_COLLECTOR_PERSIST_PATH ?= /etc/config/datacollect/collectors/$(COMPONENT)

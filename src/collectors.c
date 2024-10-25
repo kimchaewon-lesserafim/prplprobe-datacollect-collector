@@ -96,7 +96,7 @@ int main(void) {
         memory_Top10();
         memory_Leak();
         memory_Global();
-        sleep(300);
+        sleep(10);
     }
 
     cpu_cleanup();
