@@ -62,9 +62,8 @@
 
 #include <cpu.h>
 
-//#define PROC_DIR CONFIG_SAH_PRPLPROBE_CPU_COLLECTOR_PROC_PREFIX_PATH"/proc/"
 #define PROC_DIR "/proc_host/proc/"
-#define CPU_PATH PROC_DIR"/stat"
+#define CPU_PATH PROC_DIR "/stat"
 #define STAT_SIZE 5
 #define FILE_NAME_SIZE 128
 #define LINE_SIZE 1024
@@ -167,7 +166,7 @@ static void clean_processes(void) {
     for (int i = 0; i < used_size; i++) {
         int path_len = strlen(PROC_DIR) + 5 + strlen("/status");
         char path[path_len + 1];
-        snprintf(path, path_len + 1, PROC_DIR"/%d/status", processes[i]->pid);
+        snprintf(path, path_len + 1, PROC_DIR "/%d/status", processes[i]->pid);
         //if the process was killed, we delete it and shift the whole array
         if (!file_exist(path)) {
             used_size -= 1;
@@ -420,7 +419,7 @@ void cpu_Top10(void) {
         dc_logEvent(b64_msg, strlen(b64_msg) + 1, "CPUPP");
         free(b64_msg);
     }
-    
+
     // free all resources
     del_ce_batch(&ce_batch);
 }
@@ -496,7 +495,7 @@ void cpu_Global(void) {
         dc_logEvent(b64_msg, strlen(b64_msg) + 1, "CPU");
         free(b64_msg);
     }
-    
+
     // free all resources
     del_ce_batch(&ce_batch);
 }

@@ -78,7 +78,7 @@
 
 #include <cloudevent.h>
 #include <deviceinfo.h>
-#include <amx_client.h>
+#include <collectors.h>
 #include <utils.h>
 
 void boot_UpTime(void);

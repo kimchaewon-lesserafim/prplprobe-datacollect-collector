@@ -76,9 +76,8 @@ static void deviceinfo_update(char **field, const char *new_value) {
 }
 
 void init_deviceinfo(void) {
-    const char* deviceinfo_obj = "DeviceInfo.";
-    //amxb_bus_ctx_t* ctx = amxb_be_who_has(deviceinfo_obj);
-    amxb_bus_ctx_t* ctx = get_bus_ctx();
+    const char *deviceinfo_obj = "DeviceInfo.";
+    amxb_bus_ctx_t *ctx = get_bus_ctx();
     if (!ctx) {
         SAH_TRACEZ_ERROR(ME, "Cannot retrieve bus ctx");
         return;

@@ -70,7 +70,7 @@ void boot_UpTime(void) {
     // Init the event
     Prplprobe__Internal__V1__Event e_boot_uptime = PRPLPROBE__INTERNAL__V1__EVENT__INIT;
     init_event(&e_boot_uptime, "Boot", "UpTime");
-    
+
     // KPI to recover
     Kpi__Boot__V1__BootUpTime kpi = KPI__BOOT__V1__BOOT_UP_TIME__INIT; // Boot UpTime message
 
@@ -99,7 +99,7 @@ void boot_UpTime(void) {
         dc_logEvent(b64_msg, strlen(b64_msg) + 1, "Boot");
         free(b64_msg);
     }
-    
+
     // free all resources
     del_ce_batch(&ce_batch);
     del_event(&e_boot_uptime);
