@@ -10,18 +10,20 @@ PROTOS = $(wildcard $(SRCDIR)/*.proto)
 #OBJECTS = $(addprefix $(OBJDIR)/,$(notdir $(SOURCES:.pb-c.c=.o)))
 
 PROTOC = $(shell which protoc-c)
-ifeq (, $(PROTOC))
- $(error "No protoc in $(PATH)")
-endif
 
 # Build rule for the protocol
 #
-all: proto 
-	
+all: check_protoc proto 
+
+check_protoc:
+ifeq (, $(PROTOC))
+	$(error "No protoc in $(PATH)")
+endif
+
 proto: $(PROTOS)
 	$(PROTOC) --c_out=. $^
 
 clean:
-	rm -f *.pb-c.*
+	-rm *.pb-c.*
 
 .PHONY: all proto clean

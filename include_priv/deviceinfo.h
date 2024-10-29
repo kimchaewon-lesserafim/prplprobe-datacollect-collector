@@ -63,15 +63,15 @@
 #ifndef _DEVICEINFO_H
 #define _DEVICEINFO_H
 
-#include <amx_client.h>
+#include <collectors.h>
 
 typedef struct _device_info_t {
-    char *cpe_type; 
-    char *serial_number; 
-    char *mac_address; 
-    char *firmware; 
-    char *ip_address; 
-    char *device_type; 
+    char *cpe_type;
+    char *serial_number;
+    char *mac_address;
+    char *firmware;
+    char *ip_address;
+    char *device_type;
 } device_info_t;
 
 

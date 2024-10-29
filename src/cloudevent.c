@@ -170,7 +170,7 @@ void add_event_to_batch(Io__Cloudevents__V1__CloudEventBatch *ce_batch, Prplprob
     ce->n_attributes = 17;
     ce->attributes = calloc(ce->n_attributes, sizeof(Io__Cloudevents__V1__CloudEvent__AttributesEntry *));
     for (size_t i = 0; i < ce->n_attributes; i++) {
-        ce->attributes[i] = calloc(1, sizeof(Io__Cloudevents__V1__CloudEvent__CloudEventAttributeValue));
+        ce->attributes[i] = calloc(1, sizeof(Io__Cloudevents__V1__CloudEvent__AttributesEntry));
         io__cloudevents__v1__cloud_event__attributes_entry__init(ce->attributes[i]);
     }
 
@@ -208,7 +208,7 @@ void add_event_to_batch(Io__Cloudevents__V1__CloudEventBatch *ce_batch, Prplprob
 
     // Add ce to the ce batch
     for (size_t i = 0; i < ce_batch->n_events; i++) {
-        if (!strcmp(ce_batch->events[i]->id, "")) {
+        if (ce_batch->events[i] == NULL) {
             ce_batch->events[i] = ce;
             break;
         }
@@ -219,8 +219,9 @@ void init_ce_batch(Io__Cloudevents__V1__CloudEventBatch *ce_batch, size_t size) 
     ce_batch->n_events = size;
     ce_batch->events = (Io__Cloudevents__V1__CloudEvent **) calloc(size, sizeof(Io__Cloudevents__V1__CloudEvent *));
     for (size_t i = 0; i < size; i++) {
-        ce_batch->events[i] = calloc(1, sizeof(Io__Cloudevents__V1__CloudEvent));
-        io__cloudevents__v1__cloud_event__init(ce_batch->events[i]);
+        ce_batch->events[i] = NULL;
+        // ce_batch->events[i] = calloc(1, sizeof(Io__Cloudevents__V1__CloudEvent));
+        // io__cloudevents__v1__cloud_event__init(ce_batch->events[i]);
     }
 }
 

@@ -79,14 +79,14 @@
 #include <cloudevent.pb-c.h>
 
 #define set_event_data(type, event, kpi_v, url) \
-        do { \
-            uint32_t len = type##__get_packed_size(&kpi_v); \
-            uint8_t *buf = (uint8_t *) malloc(len); \
-            type##__pack(&kpi_v, buf); \
-            event.event_data->type_url = strdup(url); \
-            event.event_data->value.len = len; \
-            event.event_data->value.data = buf; \
-        } while (0)
+    do { \
+        uint32_t len = type ## __get_packed_size(&kpi_v); \
+        uint8_t *buf = (uint8_t *) malloc(len); \
+        type ## __pack(&kpi_v, buf); \
+        event.event_data->type_url = strdup(url); \
+        event.event_data->value.len = len; \
+        event.event_data->value.data = buf; \
+    } while (0)
 
 //void set_e_timestamp(Prplprobe__Internal__V1__Event *event);
 void init_event(Prplprobe__Internal__V1__Event *event, const char *kpiname, const char *kpitype);

@@ -60,89 +60,24 @@
 **
 ****************************************************************************/
 
-#include <amx_client.h>
+#ifndef _COLLECTORS_H
+#define _COLLECTORS_H
 
-#define ME "amx_client"
+#include <yajl/yajl_gen.h>
+#include <amxc/amxc.h>
+#include <amxc/amxc_macros.h>
+#include <amxj/amxj_variant.h>
+#include <amxp/amxp.h>
+#include <amxp/amxp_dir.h>
+#include <amxd/amxd_dm.h>
+#include <amxd/amxd_object.h>
+#include <amxd/amxd_object_event.h>
+#include <amxd/amxd_transaction.h>
+#include <amxd/amxd_path.h>
+#include <amxb/amxb.h>
+#include <amxo/amxo.h>
 
-#define UBUS_SOCKET "/var/run/ubus/ubus.sock"
-#define AMXB_BACKEND_PATH  "/usr/bin/mods/amxb/"
-#define AMXB_UBUS_BACKEND AMXB_BACKEND_PATH "mod-amxb-ubus.so"
-#define AMXB_UBUS_URI "ubus:/var/run/ubus/ubus.sock"
+#include <datacollect/datacollect.h>
+#include <utils.h>
 
-#define USP_SOCKET "/var/run/usp/broker_agent_path"
-#define AMXB_USP_BACKEND AMXB_BACKEND_PATH "mod-amxb-usp.so"
-#define AMXB_USP_URI "usp:/var/run/usp/broker_agent_path"
-
-amxb_bus_ctx_t *bus_ctx;
-
-amxb_bus_ctx_t *get_bus_ctx(void) {
-    return bus_ctx;
-}
-
-//static int add_backend(const char *name, UNUSED void *priv) {
-//    const char *extension = strstr(name, ".so");
-//    if ((extension == NULL) || (extension[3] != 0)) {
-//        goto exit;
-//    }
-//
-//    SAH_TRACEZ_INFO(ME, "Loading backend: %s", name);
-//    amxb_be_load(name);
-//
-//exit:
-//    return 0;
-//}
-
-static void detect_sockets(uint32_t access) {
-    struct stat sb;
-
-SAH_TRACEZ_ERROR(ME, "Detect sockets");
-    if (stat(USP_SOCKET, &sb) == 0) {
-        int rv = amxb_connect(&bus_ctx, AMXB_USP_URI);
-        if (rv != 0) {
-            SAH_TRACEZ_INFO(ME, "Error connecting to usp socket");
-        }
-        else {
-            SAH_TRACEZ_INFO(ME, "Connected to usp socket");
-        }
-        amxb_set_access(bus_ctx, access);
-    }
-SAH_TRACEZ_ERROR(ME, "Exit");
-}
-
-void init_amx(void) {
-    char *eid = getenv("USP_ENDPOINT_ID");
-    SAH_TRACEZ_INFO(ME, "USP Endpoint ID: %s", eid);
-
-    // Load USP backend
-    if (amxb_be_load(AMXB_USP_BACKEND) == 0) {
-        SAH_TRACEZ_INFO(ME, "Loaded backend USP");
-    }
-    else {
-        SAH_TRACEZ_INFO(ME, "Failed to load USP backend");
-    }
-
-    // Make sure config is set
-    amxc_var_t* usp_section = NULL;
-    amxc_var_t* config = NULL;
-    amxc_var_new(&config);
-    amxc_var_set_type(config, AMXC_VAR_ID_HTABLE);
-    usp_section = amxc_var_add_key(amxc_htable_t, config, "usp", NULL);
-    amxc_var_add_key(cstring_t, usp_section, "EndpointID", eid);
-    amxb_set_config(config);
-
-    // connect
-    detect_sockets(AMXB_PUBLIC);
-    if (bus_ctx == NULL) {
-        SAH_TRACEZ_ERROR(ME, "Not connected to bus: bus_ctx is NULL");
-        return;
-    }
-    else {
-        SAH_TRACEZ_INFO(ME, "Connected to bus");
-    }
-
-}
-
-void clean_amx(void) {
-    amxb_free(&bus_ctx);
-    amxb_be_remove_all();
-}
+#endif /* _COLLECTORS_H */
