@@ -61,11 +61,13 @@
 ****************************************************************************/
 
 // collectors
+#include <collectors.h>
 #include <boot.h>
 #include <cpu.h>
 #include <memory.h>
+#include <wifi.h>
 
-#define ME "boot"
+#define ME "collector"
 
 int main(void) {
     // Init sah traces
@@ -76,32 +78,71 @@ int main(void) {
     sahTraceAddZone(500, "deviceinfo");
     sahTraceAddZone(500, "cpu");
     sahTraceAddZone(500, "memory");
+    sahTraceAddZone(500, "wifi");
     sahTraceSetLevel(500);
-    
-    //get deviceinfo
-    init_amx();
-    init_deviceinfo();
-    clean_amx();
-
-    cpu_init();
-    memory_init();
 
     // Init DataCollect Lib
     initDataCollectLib();
 
+    //get deviceinfo
+    init_deviceinfo();
+
+    cpu_init();
+    memory_init();
+
     while (1) {
         boot_UpTime();
+        sleep(1);
+
         cpu_Top10();
+        sleep(1);
+
         cpu_Global();
+        sleep(1);
+
         memory_Top10();
+        sleep(1);
+
         memory_Leak();
+        sleep(1);
+
         memory_Global();
-        sleep(300);
+        sleep(1);
+
+
+        wifi_InterfaceStats("Radio");
+        sleep(1);
+
+        wifi_InterfaceStats("SSID");
+        sleep(1);
+
+        wifi_Radio();
+        sleep(1);
+
+        wifi_RadioAirStats();
+        sleep(1);
+
+        wifi_Scan();
+        sleep(1);
+
+        wifi_ScanCount();
+        sleep(1);
+
+        wifi_StationStats();
+        sleep(60);
     }
 
+    // Module cleanup
     cpu_cleanup();
     memory_cleanup();
+
     clean_deviceinfo();
+
+    // Lib cleanup
     cleanupDataCollectLib();
+
+    // Trace cleanup
+    sahTraceRemoveAllZones();
+    sahTraceClose();
     return 0;
 }

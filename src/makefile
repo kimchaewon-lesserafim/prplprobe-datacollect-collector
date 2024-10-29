@@ -15,7 +15,8 @@ INCDIR_PRIV = ../include_priv
 INCDIRS = $(INCDIR_PRIV) $(PROTO_SRCDIR) $(if $(STAGINGDIR), $(STAGINGDIR)/include) $(if $(STAGINGDIR), $(STAGINGDIR)/usr/include)
 STAGING_LIBDIR = $(if $(STAGINGDIR), -L$(STAGINGDIR)/lib) $(if $(STAGINGDIR), -L$(STAGINGDIR)/usr/lib)
 
-SOURCES = $(wildcard $(SRCDIR)/*.c)
+# files
+SOURCES = $(wildcard $(SRCDIR)/*.c) $(wildcard $(SRCDIR)/*/*.c)
 PROTO_SOURCES = $(wildcard $(PROTO_SRCDIR)/*pb-c.c)
 OBJECTS = $(addprefix $(OBJDIR)/,$(notdir $(SOURCES:.c=.o)))
 PROTO_OBJECTS = $(addprefix $(OBJDIR)/,$(notdir $(PROTO_SOURCES:.c=.o)))
@@ -47,6 +48,10 @@ $(TARGET_SO): $(OBJECTS) $(PROTO_OBJECTS)
 -include $(PROTO_OBJECTS:.o=.d)
 
 $(OBJDIR)/%.o: $(SRCDIR)/%.c | $(OBJDIR)/
+	$(CC) $(CFLAGS) -c -o $@ $<
+	@$(CC) $(CFLAGS) -MM -MP -MT '$(@) $(@:.o=.d)' -MF $(@:.o=.d) $(<)
+
+$(OBJDIR)/%.o: $(SRCDIR)/*/%.c | $(OBJDIR)/
 	$(CC) $(CFLAGS) -c -o $@ $<
 	@$(CC) $(CFLAGS) -MM -MP -MT '$(@) $(@:.o=.d)' -MF $(@:.o=.d) $(<)
 

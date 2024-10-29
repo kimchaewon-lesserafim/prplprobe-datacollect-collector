@@ -60,20 +60,35 @@
 **
 ****************************************************************************/
 
-#ifndef _AMX_CLIENT_H
-#define _AMX_CLIENT_H
 
-#include <amxc/amxc.h>
-#include <amxp/amxp.h>
-#include <amxd/amxd_dm.h>
-#include <amxd/amxd_path.h>
-#include <amxb/amxb.h>
-#include <amxp/amxp_dir.h>
+#ifndef _WIFI_H
+#define _WIFI_H
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <unistd.h>
+#include <string.h>
+#include <sys/sysinfo.h>
+#include <sys/time.h>
+#include <ctype.h>
+
+#include <debug/sahtrace.h>
+#include <datacollect/datacollect.h>
+#include <wifi.pb-c.h>
+
+#include <cloudevent.h>
+#include <deviceinfo.h>
+#include <collectors.h>
 #include <utils.h>
 
+#define TYPE_URL "type.googleapis.com/kpi.wifi.v1.Wifi"
 
-void init_amx(void);
-void clean_amx(void);
-amxb_bus_ctx_t *get_bus_ctx(void);
+void wifi_InterfaceStats(const char *interface);
+void wifi_Radio(void);
+void wifi_RadioAirStats(void);
+void wifi_Scan(void);
+void wifi_ScanCount(void);
+void wifi_StationStats(void);
 
-#endif /* _AMX_CLIENT_H */
+
+#endif  /* _WIFI_H */

@@ -62,9 +62,8 @@
 
 #include <memory.h>
 
-//#define PROC_DIR CONFIG_SAH_PRPLPROBE_MEMORY_COLLECTOR_PROC_PREFIX_PATH"/proc/"
 #define PROC_DIR "/proc_host/proc/"
-#define MEMINFO_PATH PROC_DIR"/meminfo"
+#define MEMINFO_PATH PROC_DIR "/meminfo"
 #define STATUS_SIZE 7
 #define PATH_DEFAULT_SIZE 250
 #define LINE_SIZE 1024
@@ -172,7 +171,7 @@ static void clean_processes(struct proc **processes, int *p_used_size) {
     int used_size = *p_used_size;
     for (int i = 0; i < used_size; i++) {
         char path[100];
-        snprintf(path, 100, PROC_DIR"/%d/status", processes[i]->pid);
+        snprintf(path, 100, PROC_DIR "/%d/status", processes[i]->pid);
         // if the process was killed, we delete it and shift the whole array
         if (!file_exist(path)) {
             used_size -= 1;
@@ -253,6 +252,9 @@ static int check_process_usage(struct proc *process, char *proc_dir) {
 }
 
 static struct proc **check_all_processes(struct proc **processes, int *p_used_size, int *p_processes_size) {
+    if (*p_processes_size == 0) {
+        return NULL;
+    }
     DIR *d;
     struct dirent *dir;
     d = opendir(PROC_DIR);
@@ -339,7 +341,7 @@ void memory_Leak(void) {
         }
     }
 
-    // init ce_batch 
+    // init ce_batch
     Io__Cloudevents__V1__CloudEventBatch ce_batch = IO__CLOUDEVENTS__V1__CLOUD_EVENT_BATCH__INIT;
     init_ce_batch(&ce_batch, n_leak_processes);
 
@@ -424,6 +426,9 @@ void memory_Top10(void) {
     init_ce_batch(&ce_batch, topnb);
 
     for (int i = 0; i < topnb; i++) {
+        if (processesTop10[i] == NULL) {
+            continue;
+        }
 
         Prplprobe__Internal__V1__Event e_mem_top10 = PRPLPROBE__INTERNAL__V1__EVENT__INIT;
         init_event(&e_mem_top10, "Meminfopp", "Top10");
@@ -448,6 +453,7 @@ void memory_Top10(void) {
         add_event_to_batch(&ce_batch, e_mem_top10);
 
         del_event(&e_mem_top10);
+        free(kpi.name);
     }
 
     // generate and send the event (base64 encoded serialized protobuf message)
@@ -456,7 +462,7 @@ void memory_Top10(void) {
         dc_logEvent(b64_msg, strlen(b64_msg) + 1, "MEMINFOPP");
         free(b64_msg);
     }
-    
+
     // free all resources
     del_ce_batch(&ce_batch);
 
@@ -529,7 +535,7 @@ void memory_Global(void) {
         dc_logEvent(b64_msg, strlen(b64_msg) + 1, "MEMINFO");
         free(b64_msg);
     }
-    
+
     // free all resources
     del_ce_batch(&ce_batch);
 }
