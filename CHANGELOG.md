@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.1.2 - 2024-12-03(13:37:06 +0000)
+
+### Other
+
+- - [Prpl] New arch: deploy on internal FUT
+
 ## Release v1.1.1 - 2024-10-30(12:49:14 +0000)
 
 ### Other
