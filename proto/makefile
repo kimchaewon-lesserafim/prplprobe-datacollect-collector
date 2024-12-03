@@ -22,6 +22,6 @@ proto: $(PROTOS)
 	$(PROTOC) --c_out=. $^
 
 clean:
-	rm *.pb-c.*
+	rm -f *.pb-c.*
 
 .PHONY: all proto clean
