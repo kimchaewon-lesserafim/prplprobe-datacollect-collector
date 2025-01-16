@@ -92,23 +92,11 @@ int main(void) {
 
     while (1) {
         boot_UpTime();
-        sleep(1);
-
         cpu_Top10();
-        sleep(1);
-
         cpu_Global();
-        sleep(1);
-
         memory_Top10();
-        sleep(1);
-
         memory_Leak();
-        sleep(1);
-
         memory_Global();
-        sleep(1);
-
 
         wifi_InterfaceStats("Radio");
         sleep(1);
@@ -129,7 +117,7 @@ int main(void) {
         sleep(1);
 
         wifi_StationStats();
-        sleep(60);
+        sleep(293);
     }
 
     // Module cleanup
