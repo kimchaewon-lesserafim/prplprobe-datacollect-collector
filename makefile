@@ -30,16 +30,16 @@ clean:
 install: all
 	$(INSTALL) -D -p -m 0755 output/$(MACHINE)/object/$(COMPONENT).so $(DEST)/usr/lib/datacollect/collectors/$(COMPONENT)
 	$(INSTALL) -D -p -m 0755 scripts/$(COMPONENT).sh $(DEST)$(INITDIR)/$(COMPONENT)
-	$(INSTALL) -D -p -m 0644 config/datacollect-config.cfg $(DEST)/etc/config/datacollect/datacollect-config.cfg
-	$(INSTALL) -d -m 0755 $(DEST)//etc/config/datacollect/certs
-	$(INSTALL) -D -p -m 0644 config/certs/*.pem $(DEST)/etc/config/datacollect/certs/
+	$(INSTALL) -D -p -m 0644 config/datacollect-config.cfg $(DEST)/usr/lib/datacollect/config/datacollect-config.cfg
+	$(INSTALL) -d -m 0755 $(DEST)//usr/lib/datacollect/certs
+	$(INSTALL) -D -p -m 0644 config/certs/*.pem $(DEST)/usr/lib/datacollect/certs/
 
 package: all
 	$(INSTALL) -D -p -m 0755 output/$(MACHINE)/object/$(COMPONENT).so $(PKGDIR)/usr/lib/datacollect/collectors/$(COMPONENT)
 	$(INSTALL) -D -p -m 0755 scripts/$(COMPONENT).sh $(PKGDIR)$(INITDIR)/$(COMPONENT)
-	$(INSTALL) -D -p -m 0644 config/datacollect-config.cfg $(PKGDIR)/etc/config/datacollect/datacollect-config.cfg
-	$(INSTALL) -d -m 0755 $(PKGDIR)//etc/config/datacollect/certs
-	$(INSTALL) -D -p -m 0644 config/certs/*.pem $(PKGDIR)/etc/config/datacollect/certs/
+	$(INSTALL) -D -p -m 0644 config/datacollect-config.cfg $(PKGDIR)/usr/lib/datacollect/config/datacollect-config.cfg
+	$(INSTALL) -d -m 0755 $(PKGDIR)//usr/lib/datacollect/certs
+	$(INSTALL) -D -p -m 0644 config/certs/*.pem $(PKGDIR)/usr/lib/datacollect/certs/
 	cd $(PKGDIR) && $(TAR) -czvf ../$(COMPONENT)-$(VERSION).tar.gz .
 	cp $(PKGDIR)../$(COMPONENT)-$(VERSION).tar.gz .
 	make -C packages
