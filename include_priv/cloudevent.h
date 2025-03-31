@@ -63,16 +63,10 @@
 #ifndef _CLOUDEVENT_H
 #define _CLOUDEVENT_H
 
-#define _GNU_SOURCE
-#include <stdio.h>
-#include <stdlib.h>
-#include <unistd.h>
-#include <string.h>
-#include <sys/sysinfo.h>
-#include <sys/time.h>
-#include <ctype.h>
-
-#include <debug/sahtrace.h>
+#ifdef __cplusplus
+extern "C"
+{
+#endif
 
 #include <utils.h>
 #include <common.pb-c.h>
@@ -99,5 +93,9 @@ void add_event_to_batch(Io__Cloudevents__V1__CloudEventBatch *ce_batch, Prplprob
 void init_ce_batch(Io__Cloudevents__V1__CloudEventBatch *ce_batch, size_t size);
 void del_ce_batch(Io__Cloudevents__V1__CloudEventBatch *ce_batch);
 char *gen_message(Io__Cloudevents__V1__CloudEventBatch *ce_batch);
+
+#ifdef __cplusplus
+}
+#endif
 
 #endif  /* _CLOUDEVENT_H */
