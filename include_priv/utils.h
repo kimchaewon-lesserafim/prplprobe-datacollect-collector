@@ -60,9 +60,15 @@
 **
 ****************************************************************************/
 
-#ifndef _UTILS_H
-#define _UTILS_H
+#ifndef _DC_UTILS_H
+#define _DC_UTILS_H
 
+#ifdef __cplusplus
+extern "C"
+{
+#endif
+
+#define _GNU_SOURCE
 #include <stdio.h>
 #include <stdlib.h>
 #include <unistd.h>
@@ -76,15 +82,14 @@
 
 #define UNUSED __attribute__((unused))
 
-#define GET_UINT64(a, n) amxc_var_dyncast(uint64_t, n == NULL ? a : GET_ARG(a, n))
-#define GETP_UINT64(a, n) amxc_var_dyncast(uint64_t, n == NULL ? a : GETP_ARG(a, n))
-
-
-
 char *b64_encode(const unsigned char *in, size_t len);
 const char *get_timezone(void);
 void toLower(char *str);
 //size_t b64_encoded_size(size_t inlen);
 const char *getRadioWifiName(const char *frequencyBand);
 
-#endif /* _UTILS_H */
+#ifdef __cplusplus
+}
+#endif
+
+#endif /* _DC_UTILS_H */

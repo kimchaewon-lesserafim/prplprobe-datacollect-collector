@@ -63,21 +63,17 @@
 #ifndef _COLLECTORS_H
 #define _COLLECTORS_H
 
-#include <yajl/yajl_gen.h>
-#include <amxc/amxc.h>
-#include <amxc/amxc_macros.h>
-#include <amxj/amxj_variant.h>
-#include <amxp/amxp.h>
-#include <amxp/amxp_dir.h>
-#include <amxd/amxd_dm.h>
-#include <amxd/amxd_object.h>
-#include <amxd/amxd_object_event.h>
-#include <amxd/amxd_transaction.h>
-#include <amxd/amxd_path.h>
-#include <amxb/amxb.h>
-#include <amxo/amxo.h>
+#ifdef __cplusplus
+extern "C"
+{
+#endif
 
-#include <datacollect/datacollect.h>
 #include <utils.h>
+#include <yajl/yajl_gen.h>
+#include <datacollect/datacollect.h>
+
+#ifdef __cplusplus
+}
+#endif
 
 #endif /* _COLLECTORS_H */

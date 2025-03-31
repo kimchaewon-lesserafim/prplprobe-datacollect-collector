@@ -60,26 +60,21 @@
 **
 ****************************************************************************/
 
-
 #ifndef _WIFI_H
 #define _WIFI_H
 
-#include <stdio.h>
-#include <stdlib.h>
-#include <unistd.h>
-#include <string.h>
-#include <sys/sysinfo.h>
-#include <sys/time.h>
-#include <ctype.h>
+#ifdef __cplusplus
+extern "C"
+{
+#endif
 
-#include <debug/sahtrace.h>
+#include <utils.h>
 #include <datacollect/datacollect.h>
 #include <wifi.pb-c.h>
 
 #include <cloudevent.h>
 #include <deviceinfo.h>
 #include <collectors.h>
-#include <utils.h>
 
 #define TYPE_URL "type.googleapis.com/kpi.wifi.v1.Wifi"
 
@@ -90,5 +85,8 @@ void wifi_Scan(void);
 void wifi_ScanCount(void);
 void wifi_StationStats(void);
 
+#ifdef __cplusplus
+}
+#endif
 
 #endif  /* _WIFI_H */

@@ -63,6 +63,11 @@
 #ifndef _DEVICEINFO_H
 #define _DEVICEINFO_H
 
+#ifdef __cplusplus
+extern "C"
+{
+#endif
+
 #include <collectors.h>
 
 typedef struct _device_info_t {
@@ -78,5 +83,9 @@ typedef struct _device_info_t {
 void init_deviceinfo(void);
 void clean_deviceinfo(void);
 device_info_t *get_deviceinfo(void);
+
+#ifdef __cplusplus
+}
+#endif
 
 #endif /* _DEVICEINFO_H */
