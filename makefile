@@ -20,11 +20,11 @@ endef
 
 # targets
 all:
-	$(MAKE) -C proto all
+	$(MAKE) -C proto/config all
 	$(MAKE) -C src all
 
 clean:
-	$(MAKE) -C proto clean
+	$(MAKE) -C proto/config clean
 	$(MAKE) -C src clean
 
 install: all
