@@ -10,7 +10,7 @@ TARGET_SO = $(OBJDIR)/$(COMPONENT).so
 # directories
 # source directories
 SRCDIR = ./
-PROTO_SRCDIR = ../proto
+PROTO_SRCDIR = ../proto/config
 INCDIR_PRIV = ../include_priv
 INCDIRS = $(INCDIR_PRIV) $(PROTO_SRCDIR) $(if $(STAGINGDIR), $(STAGINGDIR)/include) $(if $(STAGINGDIR), $(STAGINGDIR)/usr/include)
 STAGING_LIBDIR = $(if $(STAGINGDIR), -L$(STAGINGDIR)/lib) $(if $(STAGINGDIR), -L$(STAGINGDIR)/usr/lib)
