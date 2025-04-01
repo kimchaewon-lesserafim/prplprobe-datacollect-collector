@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.2.2 - 2025-04-01(14:35:38 +0000)
+
+### Other
+
+- - [Prpl][feed] - Add libdatacollect and
+
 ## Release v1.2.1 - 2025-01-31(14:32:22 +0000)
 
 ## Release v1.2.0 - 2025-01-16(10:19:20 +0000)
