@@ -437,12 +437,7 @@ void memory_Top10(void) {
         Kpi__Meminfopp__V1__MeminfoppTop10 kpi = KPI__MEMINFOPP__V1__MEMINFOPP_TOP10__INIT;
 
         kpi.rank = i + 1;
-        if (processesTop10[i]->name) {
-            kpi.name = strdup(processesTop10[i]->name);
-        }
-        else {
-            kpi.name = strdup("process_name"); //TODO: verify process name
-        }
+        kpi.name = strdup(processesTop10[i]->name);
         kpi.pid = processesTop10[i]->pid;
         kpi.usedmemory = processesTop10[i]->UsedMemory;
         kpi.memory = processesTop10[i]->Currentram;

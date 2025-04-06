@@ -380,7 +380,7 @@ void cpu_Top10(void) {
     init_ce_batch(&ce_batch, topnb);
 
     for (int i = 0; i < topnb; i++) {
-        if (!processes[i] || !processes[i]->name) {
+        if (!processes[i]) {
             continue;
         }
         int process_percentage = (processes[i]->ratio_user + processes[i]->ratio_system) / cpu_total_pp;
