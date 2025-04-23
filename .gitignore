@@ -9,9 +9,9 @@ CMakeFiles
 build.ninja
 cmake_install.cmake
 /Makefile
-prplprobe-boot-collector
 proto/*.pb-c.*
 proto/*/*.pb-c.*
+proto/config/*.pb-c.*
 .built
 .built_check
 .configured_*
@@ -23,4 +23,3 @@ CHECKSEC/
 apk-*/
 ipkg-*/
 ipkg-install/
-

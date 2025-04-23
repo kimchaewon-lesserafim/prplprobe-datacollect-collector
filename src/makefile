@@ -56,8 +56,8 @@ $(OBJDIR)/%.o: $(SRCDIR)/*/%.c | $(OBJDIR)/
 	@$(CC) $(CFLAGS) -MM -MP -MT '$(@) $(@:.o=.d)' -MF $(@:.o=.d) $(<)
 
 $(OBJDIR)/%.o: $(PROTO_SRCDIR)/%.c
-	$(CC) -c -o $@ $<
-	@$(CC) -MM -MP -MT '$(@) $(@:.o=.d)' -MF $(@:.o=.d) $(<)
+	$(CC) -fPIC -c -o $@ $<
+	@$(CC) -fPIC -MM -MP -MT '$(@) $(@:.o=.d)' -MF $(@:.o=.d) $(<)
 
 $(OBJDIR)/:
 	$(MKDIR) -p $@
