@@ -67,6 +67,7 @@
 #include <memory.h>
 #include <wifi.h>
 #include <dc_event.h>
+#include <deviceinfo.h>
 
 #define ME "collector"
 
@@ -145,6 +146,9 @@ int main(int argc, char* argv[]) {
     init_deviceinfo();
     cpu_init();
     memory_init();
+
+    // send device info at boot
+    device_Info();
 
     // init events
     init_periodic_event(300, boot_UpTime, NULL);

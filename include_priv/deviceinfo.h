@@ -69,6 +69,12 @@ extern "C"
 #endif
 
 #include <collectors.h>
+#include <debug/sahtrace.h>
+#include <datacollect/datacollect.h>
+#include <cloudevent.h>
+#include <deviceinfo.pb-c.h>
+
+
 
 typedef struct _device_info_t {
     char* cpe_type;
@@ -83,6 +89,7 @@ typedef struct _device_info_t {
 void init_deviceinfo(void);
 void clean_deviceinfo(void);
 device_info_t* get_deviceinfo(void);
+void device_Info(void);
 
 #ifdef __cplusplus
 }

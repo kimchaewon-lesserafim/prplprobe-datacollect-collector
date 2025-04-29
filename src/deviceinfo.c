@@ -64,6 +64,8 @@
 
 #define ME "deviceinfo"
 
+#define TYPE_URL_DEVICE_INFO "type.googleapis.com/kpi.deviceinfo.v1.DeviceInfo"
+
 device_info_t deviceinfo = {NULL};
 
 static void deviceinfo_update(char** field, const char* new_value) {
@@ -123,4 +125,49 @@ void clean_deviceinfo(void) {
 
 device_info_t* get_deviceinfo(void) {
     return &deviceinfo;
+}
+
+void device_Info(void) {
+    // Init the event
+    Prplprobe__Internal__V1__Event e_device_info = PRPLPROBE__INTERNAL__V1__EVENT__INIT;
+    init_event(&e_device_info, "deviceinfo", "Info");
+
+    // KPI to recover
+    Kpi__Deviceinfo__V1__DeviceInfo kpi = KPI__DEVICEINFO__V1__DEVICE_INFO__INIT;  // DeviceInfo message
+
+
+    // add KPI to protobuf data type
+    kpi.cpe_type = deviceinfo.cpe_type;
+    kpi.serial_number = deviceinfo.serial_number;
+    kpi.mac_address = deviceinfo.mac_address;
+    kpi.firmware = deviceinfo.firmware;
+    kpi.ip_address = deviceinfo.ip_address;
+    kpi.device_type = deviceinfo.device_type;
+
+    SAH_TRACEZ_INFO(ME, "Cpe Type = %s", deviceinfo.cpe_type);
+    SAH_TRACEZ_INFO(ME, "SerialNumber = %s", deviceinfo.serial_number);
+    SAH_TRACEZ_INFO(ME, "SoftwareVersion = %s", deviceinfo.firmware);
+    SAH_TRACEZ_INFO(ME, "IPv4Adress = %s", deviceinfo.ip_address);
+    SAH_TRACEZ_INFO(ME, "MACAddress = %s", deviceinfo.mac_address);
+    SAH_TRACEZ_INFO(ME, "Device Type = %s", deviceinfo.device_type);
+    // Macro to set data to any type of event (in this case for DeviceInfo)
+    set_event_data(kpi__deviceinfo__v1__device_info, e_device_info, kpi, TYPE_URL_DEVICE_INFO);
+
+    // init ce_batch (of size 1 for DeviceInfo)
+    Io__Cloudevents__V1__CloudEventBatch ce_batch = IO__CLOUDEVENTS__V1__CLOUD_EVENT_BATCH__INIT;
+    init_ce_batch(&ce_batch, 1);
+
+    // Add event to ce_batch
+    add_event_to_batch(&ce_batch, e_device_info);
+
+    // generate and send the event (base64 encoded serialized protobuf message)
+    char* b64_msg = gen_message(&ce_batch);
+    if(b64_msg) {
+        dc_logEvent(b64_msg, strlen(b64_msg) + 1, "DeviceInfo");
+        free(b64_msg);
+    }
+
+    // free all resources
+    del_ce_batch(&ce_batch);
+    del_event(&e_device_info);
 }

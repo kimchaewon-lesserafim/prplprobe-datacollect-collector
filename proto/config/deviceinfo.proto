@@ -1,0 +1,19 @@
+syntax = "proto3";
+
+package kpi.deviceinfo.v1;
+
+option java_package = "com.softathome.figaro.agent.protobuf.deviceinfo.v1";
+option java_multiple_files = true;
+option objc_class_prefix = "EQP";
+
+/**
+ * Device information
+ */
+message DeviceInfo {
+  string cpe_type = 1; // Full name of the device type
+  string serial_number = 2; // Unique serial number of the device
+  string mac_address = 3; // MAC address of the device network interface
+  string firmware = 4; // Firmware version of device
+  string ip_address = 5; // IPv4 address of the device
+  string device_type = 6; // Category of the device (hgw, stb, extender..)
+}
