@@ -155,7 +155,7 @@ static void send_StationStats(amxc_var_t *data) {
     free(kpi.signalstrengthbychain);
 }
 
-void wifi_StationStats(void) {
+void wifi_StationStats(amxp_timer_t* timer UNUSED, void* priv UNUSED) {
     amxb_bus_ctx_t *bus_ctx = get_bus_ctx();
     if (!bus_ctx) {
         SAH_TRACEZ_ERROR(ME, "Cannot retrieve bus ctx");

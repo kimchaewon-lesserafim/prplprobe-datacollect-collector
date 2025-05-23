@@ -136,7 +136,8 @@ static void send_InterfaceStats(amxc_var_t *data) {
 }
 
 // Trigger periodic
-void wifi_InterfaceStats(const char *interface) {
+void wifi_InterfaceStats(amxp_timer_t* timer UNUSED, void* priv) {
+    char* interface = (char* ) priv;
     if (strcmp(interface, "Radio") && strcmp(interface, "SSID")) {
         SAH_TRACEZ_ERROR(ME, "Interface not defined");
         return;

@@ -116,7 +116,7 @@ static void send_Scan(amxc_var_t *data) {
     del_event(&e_probe);
 }
 
-void wifi_Scan(void) {
+void wifi_Scan(amxp_timer_t* timer UNUSED, void* priv UNUSED) {
     amxb_bus_ctx_t *bus_ctx = get_bus_ctx();
     if (!bus_ctx) {
         SAH_TRACEZ_ERROR(ME, "Cannot retrieve bus ctx");

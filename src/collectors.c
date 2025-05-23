@@ -60,18 +60,69 @@
 **
 ****************************************************************************/
 
-// collectors
+#include <amxrt/amxrt.h>
 #include <collectors.h>
 #include <boot.h>
 #include <cpu.h>
 #include <memory.h>
 #include <wifi.h>
+#include <dc_event.h>
 
 #define ME "collector"
 
-int main(void) {
+// Example from libamxrt: data model client application, that is, an application that doesn't provide a data model
+static int init_amxrt_client(int argc, char* argv[]) {
+    int retval = 0;
+    int index = 0;
+    amxc_var_t* syssigs = NULL;
+    amxc_var_t* config = NULL;
+    amxo_parser_t* parser = NULL;
+    
+    amxrt_new();
+
+    config = amxrt_get_config();
+    parser = amxrt_get_parser();
+
+    // read env vars (AMXB_BACKENDS, AMXRT_PREFIX_PATH, AMXRT_PLUGIN_DIR, AMXRT_CFG_DIR)
+    // set default directories configuration options (include-dirs, import-dirs, mib-dirs)
+    // set name configuration option (name)
+    // parse command line options (index is set to command line options where parsing has stopped)
+    // the index will be set to the first non option command line argument
+    retval = amxrt_config_init(argc, argv, &index, NULL);
+    when_failed(retval, leave);
+
+    // search for backends and known unix domain sockets, if auto-detect is set
+    amxrt_config_scan_backend_dirs();
+
+    // add the auto save - needs configuration in config section
+    amxo_parser_add_entry_point(parser, amxrt_dm_save_load_main);
+    
+    // load all backends
+    // connect to all sockets (if any)
+    // create listen sockets (if any)
+    // apply process settings (daemonize, set nice level, create pid file, open syslog)
+    retval = amxrt_connect();
+    when_failed(retval, leave);
+
+    // enable linux signals
+    syssigs = GET_ARG(config, "system-signals");
+    if(syssigs != NULL) {
+        amxrt_enable_syssigs(syssigs);
+    }
+
+    // create event loop
+    retval = amxrt_el_create();
+    when_failed(retval, leave);
+    
+leave:
+    return retval;
+}
+
+
+int main(int argc, char* argv[]) {
+    int retval = 0;
     // Init sah traces
-    sahTraceOpen("dc-boot", TRACE_TYPE_SYSLOG);
+    sahTraceOpen("dc-col", TRACE_TYPE_SYSLOG);
     sahTraceAddZone(500, ME);
     sahTraceAddZone(500, "dc_lib");
     sahTraceAddZone(500, "amx_client");
@@ -81,56 +132,57 @@ int main(void) {
     sahTraceAddZone(500, "wifi");
     sahTraceSetLevel(500);
 
+    retval = init_amxrt_client(argc, argv);
+    when_failed(retval, leave);
+
     // Init DataCollect Lib
     initDataCollectLib();
 
-    //get deviceinfo
-    init_deviceinfo();
+    // init event list
+    init_event_list();
 
+    // get deviceinfo
+    init_deviceinfo();
     cpu_init();
     memory_init();
 
-    while (1) {
-        boot_UpTime();
-        cpu_Top10();
-        cpu_Global();
-        memory_Top10();
-        memory_Leak();
-        memory_Global();
+    // init events
+    init_periodic_event(300, boot_UpTime, NULL);
+    init_periodic_event(300, cpu_Top10, NULL);
+    init_periodic_event(300, cpu_Global, NULL);
+    init_periodic_event(300, memory_Top10, NULL);
+    init_periodic_event(300, memory_Leak, NULL);
+    init_periodic_event(300, memory_Global, NULL);
+    init_periodic_event(300, memory_Global, NULL);
+    init_periodic_event(300, wifi_InterfaceStats, (void*) "Radio");
+    init_periodic_event(300, wifi_InterfaceStats, (void*) "SSID");
+    init_periodic_event(300, wifi_Radio, NULL);
+    init_periodic_event(300, wifi_RadioAirStats, NULL);
+    init_periodic_event(300, wifi_Scan, NULL);
+    init_periodic_event(300, wifi_ScanCount, NULL);
+    init_periodic_event(300, wifi_StationStats, NULL);
 
-        wifi_InterfaceStats("Radio");
-        sleep(1);
-
-        wifi_InterfaceStats("SSID");
-        sleep(1);
-
-        wifi_Radio();
-        sleep(1);
-
-        wifi_RadioAirStats();
-        sleep(1);
-
-        wifi_Scan();
-        sleep(1);
-
-        wifi_ScanCount();
-        sleep(1);
-
-        wifi_StationStats();
-        sleep(293);
-    }
-
+    // start the event loop
+    amxrt_el_start(); // will block until amxrt_el_stop is called
+    
+leave:
     // Module cleanup
     cpu_cleanup();
     memory_cleanup();
-
     clean_deviceinfo();
+
+    // del event list
+    del_event_list();
 
     // Lib cleanup
     cleanupDataCollectLib();
 
+    // stop amx runtime and cleanup
+    amxrt_stop();
+    amxrt_delete();
+
     // Trace cleanup
     sahTraceRemoveAllZones();
     sahTraceClose();
-    return 0;
+    return retval;
 }

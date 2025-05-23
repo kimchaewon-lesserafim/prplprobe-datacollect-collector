@@ -81,6 +81,6 @@
 #include <collectors.h>
 #include <utils.h>
 
-void boot_UpTime(void);
+void boot_UpTime(amxp_timer_t* timer UNUSED, void* priv UNUSED);
 
 #endif  /* _BOOT_H */

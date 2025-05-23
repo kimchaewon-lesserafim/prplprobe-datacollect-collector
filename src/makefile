@@ -36,7 +36,7 @@ else
     CFLAGS += -Wstrict-prototypes -Wold-style-definition -Wnested-externs -std=gnu11
 endif
 
-LDFLAGS += -fPIC $(STAGING_LIBDIR) -ldatacollect -lsahtrace -lprotobuf-c -lamxc -lamxj -lamxp -lamxd -lamxb -lamxo
+LDFLAGS += -fPIC $(STAGING_LIBDIR) -ldatacollect -lsahtrace -lprotobuf-c -lamxc -lamxj -lamxp -lamxd -lamxb -lamxo -lamxrt
 
 # targets
 all: $(TARGET_SO)

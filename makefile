@@ -33,6 +33,8 @@ install: all
 	$(INSTALL) -D -p -m 0644 config/datacollect-config.cfg $(DEST)/usr/lib/datacollect/config/datacollect-config.cfg
 	$(INSTALL) -d -m 0755 $(DEST)//usr/lib/datacollect/certs
 	$(INSTALL) -D -p -m 0644 config/certs/*.pem $(DEST)/usr/lib/datacollect/certs/
+	$(INSTALL) -d -m 0755 $(DEST)$(BINDIR)
+	ln -sfr $(DEST)/usr/lib/datacollect/collectors/$(COMPONENT) $(DEST)$(BINDIR)/$(COMPONENT)
 
 package: all
 	$(INSTALL) -D -p -m 0755 output/$(MACHINE)/object/$(COMPONENT).so $(PKGDIR)/usr/lib/datacollect/collectors/$(COMPONENT)
@@ -40,6 +42,9 @@ package: all
 	$(INSTALL) -D -p -m 0644 config/datacollect-config.cfg $(PKGDIR)/usr/lib/datacollect/config/datacollect-config.cfg
 	$(INSTALL) -d -m 0755 $(PKGDIR)//usr/lib/datacollect/certs
 	$(INSTALL) -D -p -m 0644 config/certs/*.pem $(PKGDIR)/usr/lib/datacollect/certs/
+	$(INSTALL) -d -m 0755 $(PKGDIR)$(BINDIR)
+	rm -f $(PKGDIR)$(BINDIR)/$(COMPONENT)
+	ln -sfr $(PKGDIR)/usr/lib/datacollect/collectors/$(COMPONENT) $(PKGDIR)$(BINDIR)/$(COMPONENT)
 	cd $(PKGDIR) && $(TAR) -czvf ../$(COMPONENT)-$(VERSION).tar.gz .
 	cp $(PKGDIR)../$(COMPONENT)-$(VERSION).tar.gz .
 	make -C packages

@@ -327,7 +327,7 @@ static void removeChar(char *str, char garbage) {
 
 /* Top10 */
 
-void cpu_Top10(void) {
+void cpu_Top10(amxp_timer_t* timer UNUSED, void* priv UNUSED) {
     clean_processes();
 
     struct proc **tmp = check_all_processes();
@@ -428,7 +428,7 @@ void cpu_Top10(void) {
 
 /* Global */
 
-void cpu_Global(void) {
+void cpu_Global(amxp_timer_t* timer UNUSED, void* priv UNUSED) {
 
     FILE *fileSource = fopen(CPU_PATH, "r");
     if (!fileSource) {

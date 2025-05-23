@@ -323,7 +323,7 @@ static struct proc **check_all_processes(struct proc **processes, int *p_used_si
 
 /* Leak */
 
-void memory_Leak(void) {
+void memory_Leak(amxp_timer_t* timer UNUSED, void* priv UNUSED) {
     clean_processes(processesLeak, &usedLeakSize);
 
     struct proc **tmp = check_all_processes(processesLeak, &usedLeakSize, &processesLeakSize);
@@ -385,7 +385,7 @@ void memory_Leak(void) {
 
 /* Top10 */
 
-void memory_Top10(void) {
+void memory_Top10(amxp_timer_t* timer UNUSED, void* priv UNUSED) {
     struct proc **processesTop10 = NULL;
     int processesTop10Size = PATH_DEFAULT_SIZE;
     int topnb = 10;
@@ -476,7 +476,7 @@ cleanup:
 
 /* Global */
 
-void memory_Global(void) {
+void memory_Global(amxp_timer_t* timer UNUSED, void* priv UNUSED) {
     FILE *fileSource = fopen(MEMINFO_PATH, "r");
 
     if (!fileSource) {

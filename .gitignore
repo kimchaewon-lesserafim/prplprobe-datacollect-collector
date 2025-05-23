@@ -11,3 +11,16 @@ cmake_install.cmake
 /Makefile
 prplprobe-boot-collector
 proto/*.pb-c.*
+proto/*/*.pb-c.*
+.built
+.built_check
+.configured_*
+.pkgdir/
+.prepared
+.quilt_checked
+.source_dir
+CHECKSEC/
+apk-*/
+ipkg-*/
+ipkg-install/
+

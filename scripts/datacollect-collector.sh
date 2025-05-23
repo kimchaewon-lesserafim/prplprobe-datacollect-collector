@@ -5,7 +5,7 @@
 ulimit -c ${ULIMIT_CONFIGURATION:-0}
 
 start() {
-    /usr/lib/datacollect/collectors/datacollect-collector &
+    datacollect-collector &
 }
 
 stop() {

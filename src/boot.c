@@ -66,7 +66,7 @@
 
 #define TYPE_URL_BOOT_UPTIME "type.googleapis.com/kpi.boot.v1.BootUpTime"
 
-void boot_UpTime(void) {
+void boot_UpTime(amxp_timer_t* timer UNUSED, void* priv UNUSED) {
     // Init the event
     Prplprobe__Internal__V1__Event e_boot_uptime = PRPLPROBE__INTERNAL__V1__EVENT__INIT;
     init_event(&e_boot_uptime, "Boot", "UpTime");

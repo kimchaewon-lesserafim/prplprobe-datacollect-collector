@@ -78,12 +78,12 @@ extern "C"
 
 #define TYPE_URL "type.googleapis.com/kpi.wifi.v1.Wifi"
 
-void wifi_InterfaceStats(const char *interface);
-void wifi_Radio(void);
-void wifi_RadioAirStats(void);
-void wifi_Scan(void);
-void wifi_ScanCount(void);
-void wifi_StationStats(void);
+void wifi_InterfaceStats(amxp_timer_t* timer UNUSED, void* priv UNUSED);
+void wifi_Radio(amxp_timer_t* timer UNUSED, void* priv UNUSED);
+void wifi_RadioAirStats(amxp_timer_t* timer UNUSED, void* priv UNUSED);
+void wifi_Scan(amxp_timer_t* timer UNUSED, void* priv UNUSED);
+void wifi_ScanCount(amxp_timer_t* timer UNUSED, void* priv UNUSED);
+void wifi_StationStats(amxp_timer_t* timer UNUSED, void* priv UNUSED);
 
 #ifdef __cplusplus
 }
