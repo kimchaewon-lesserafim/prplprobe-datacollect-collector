@@ -76,7 +76,7 @@ void boot_UpTime(amxp_timer_t* timer UNUSED, void* priv UNUSED) {
 
     struct sysinfo s_info;
     int error = sysinfo(&s_info);
-    if (error != 0) {
+    if(error != 0) {
         SAH_TRACEZ_ERROR(ME, "code error sysinfo: %d", error);
     }
 
@@ -94,8 +94,8 @@ void boot_UpTime(amxp_timer_t* timer UNUSED, void* priv UNUSED) {
     add_event_to_batch(&ce_batch, e_boot_uptime);
 
     // generate and send the event (base64 encoded serialized protobuf message)
-    char *b64_msg = gen_message(&ce_batch);
-    if (b64_msg) {
+    char* b64_msg = gen_message(&ce_batch);
+    if(b64_msg) {
         dc_logEvent(b64_msg, strlen(b64_msg) + 1, "Boot");
         free(b64_msg);
     }

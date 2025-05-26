@@ -66,19 +66,19 @@
 
 device_info_t deviceinfo = {NULL};
 
-static void deviceinfo_update(char **field, const char *new_value) {
-    if (new_value) {
+static void deviceinfo_update(char** field, const char* new_value) {
+    if(new_value) {
         *field = strdup(new_value);
-        if (!*field) {
+        if(!*field) {
             SAH_TRACEZ_ERROR(ME, "Failed to update deviceinfo, not enough memory");
         }
     }
 }
 
 void init_deviceinfo(void) {
-    const char *deviceinfo_obj = "DeviceInfo.";
-    amxb_bus_ctx_t *ctx = get_bus_ctx();
-    if (!ctx) {
+    const char* deviceinfo_obj = "DeviceInfo.";
+    amxb_bus_ctx_t* ctx = get_bus_ctx();
+    if(!ctx) {
         SAH_TRACEZ_ERROR(ME, "Cannot retrieve bus ctx");
         return;
     }
@@ -121,6 +121,6 @@ void clean_deviceinfo(void) {
     deviceinfo.cpe_type = NULL;
 }
 
-device_info_t *get_deviceinfo(void) {
+device_info_t* get_deviceinfo(void) {
     return &deviceinfo;
 }

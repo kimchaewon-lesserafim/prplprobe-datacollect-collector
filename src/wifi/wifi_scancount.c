@@ -64,19 +64,19 @@
 
 #define ME "wifi"
 
-static void send_ScanCount(amxc_var_t *data) {
+static void send_ScanCount(amxc_var_t* data) {
     SAH_TRACEZ_INFO(ME, "Sending wifi ScanCount data");
     // ---------------- format data
     // KPI to recover
     Kpi__Wifi__V1__WifiScanCount kpi = KPI__WIFI__V1__WIFI_SCAN_COUNT__INIT;
 
     // add KPI to protobuf data type
-    kpi.interface = (char *) GET_CHAR(data, "interface");
+    kpi.interface = (char*) GET_CHAR(data, "interface");
     kpi.ssidcount = GET_UINT32(data, "ssidcount");
 
     // ---------------- encapsulate and send ----------------
-    const char *kpi_name = "Wifi";
-    const char *kpi_type = "ScanCount";
+    const char* kpi_name = "Wifi";
+    const char* kpi_type = "ScanCount";
     char kpi_url[100];
     snprintf(kpi_url, sizeof(kpi_url), "%s%s", TYPE_URL, kpi_type);
 
@@ -97,8 +97,8 @@ static void send_ScanCount(amxc_var_t *data) {
     add_event_to_batch(&ce_batch, e_probe);
 
     // generate and send the event (base64 encoded serialized protobuf message)
-    char *b64_msg = gen_message(&ce_batch);
-    if (b64_msg) {
+    char* b64_msg = gen_message(&ce_batch);
+    if(b64_msg) {
         dc_logEvent(b64_msg, strlen(b64_msg) + 1, kpi_name);
         free(b64_msg);
     }
@@ -109,8 +109,8 @@ static void send_ScanCount(amxc_var_t *data) {
 }
 
 void wifi_ScanCount(amxp_timer_t* timer UNUSED, void* priv UNUSED) {
-    amxb_bus_ctx_t *bus_ctx = get_bus_ctx();
-    if (!bus_ctx) {
+    amxb_bus_ctx_t* bus_ctx = get_bus_ctx();
+    if(!bus_ctx) {
         SAH_TRACEZ_ERROR(ME, "Cannot retrieve bus ctx");
         return;
     }
@@ -121,13 +121,13 @@ void wifi_ScanCount(amxp_timer_t* timer UNUSED, void* priv UNUSED) {
     amxc_var_t ret_instances;
     amxc_var_init(&ret_instances);
     retval = amxb_call(bus_ctx, "WiFi.", "NeighboringWiFiDiagnostic", NULL, &ret_instances, 20);
-    if (retval != amxd_status_ok) {
+    if(retval != amxd_status_ok) {
         SAH_TRACEZ_ERROR(ME, "Failed to get WiFi NeighboringWiFiDiagnostic, Return status = %d", retval);
         goto leave;
     }
 
-    const char *call_status = GETP_CHAR(&ret_instances, "0.Status");
-    if ((call_status == NULL) || strcmp("Complete", call_status)) {
+    const char* call_status = GETP_CHAR(&ret_instances, "0.Status");
+    if((call_status == NULL) || strcmp("Complete", call_status)) {
         SAH_TRACEZ_ERROR(ME, "Failed to Complete WiFi NeighboringWiFiDiagnostic, Status = %s", call_status);
         goto leave;
     }

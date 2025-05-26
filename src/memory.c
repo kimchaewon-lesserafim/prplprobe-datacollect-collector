@@ -94,7 +94,7 @@
  * \return -1 if the file /proc/stat could not be read, 0 otherwise
  */
 
-static struct proc **processesLeak = NULL;
+static struct proc** processesLeak = NULL;
 static int processesLeakSize = PATH_DEFAULT_SIZE;
 static int usedLeakSize = 0;
 int leakThreshold = 1;
@@ -110,45 +110,43 @@ struct proc {
 /* Common functions */
 
 // Qsort's compare function.
-static int compare(const void *a, const void *b) {
-    const struct proc *p1 = *(struct proc **) a;
-    const struct proc *p2 = *(struct proc **) b;
+static int compare(const void* a, const void* b) {
+    const struct proc* p1 = *(struct proc**) a;
+    const struct proc* p2 = *(struct proc**) b;
 
-    if (p1->UsedMemory > p2->UsedMemory) {
+    if(p1->UsedMemory > p2->UsedMemory) {
         return -1;
-    }
-    else if (p1->UsedMemory == p2->UsedMemory) {
+    } else if(p1->UsedMemory == p2->UsedMemory) {
         return 0;
-    }
-    else {
+    } else {
         return 1;
     }
 }
 
-static int find_process_id_by_pid(struct proc **process, int needle, int size) {
-    for (int i = 0; i < size; i++) {
-        if (process[i]->pid == needle) {
+static int find_process_id_by_pid(struct proc** process, int needle, int size) {
+    for(int i = 0; i < size; i++) {
+        if(process[i]->pid == needle) {
             return i;
         }
     }
     return -1;
 }
 
-static int is_proc(char *name) {
-    for (unsigned i = 0; i < strlen(name); i++) {
-        if (!isdigit(name[i])) {
+static int is_proc(char* name) {
+    for(unsigned i = 0; i < strlen(name); i++) {
+        if(!isdigit(name[i])) {
             return 0;
         }
     }
     return 1;
 }
 
-static int file_exist(char *filename) {
+static int file_exist(char* filename) {
     struct stat buffer;
     return (stat(filename, &buffer) == 0);
 }
 
-static void reset_process(struct proc *process) {
+static void reset_process(struct proc* process) {
     process->OldUsedMemory = -1;
     process->Currentram = -1;
     process->UsedMemory = -1;
@@ -156,8 +154,8 @@ static void reset_process(struct proc *process) {
     process->pid = -1;
 }
 
-static void shift_processes_array(struct proc **processes, int used_size, int from_index) {
-    for (int k = from_index; k < used_size; k++) {
+static void shift_processes_array(struct proc** processes, int used_size, int from_index) {
+    for(int k = from_index; k < used_size; k++) {
         strcpy(processes[k]->name, processes[k + 1]->name);
         processes[k]->OldUsedMemory = processes[k + 1]->OldUsedMemory;
         processes[k]->Currentram = processes[k + 1]->Currentram;
@@ -167,13 +165,13 @@ static void shift_processes_array(struct proc **processes, int used_size, int fr
     reset_process(processes[used_size]);
 }
 
-static void clean_processes(struct proc **processes, int *p_used_size) {
+static void clean_processes(struct proc** processes, int* p_used_size) {
     int used_size = *p_used_size;
-    for (int i = 0; i < used_size; i++) {
+    for(int i = 0; i < used_size; i++) {
         char path[100];
         snprintf(path, 100, PROC_DIR "/%d/status", processes[i]->pid);
         // if the process was killed, we delete it and shift the whole array
-        if (!file_exist(path)) {
+        if(!file_exist(path)) {
             used_size -= 1;
             reset_process(processes[i]);
 
@@ -187,7 +185,7 @@ static void clean_processes(struct proc **processes, int *p_used_size) {
  * check_process_usage returns 0 on success
  *
  * */
-static int check_process_usage(struct proc *process, char *proc_dir) {
+static int check_process_usage(struct proc* process, char* proc_dir) {
     char status_file_name[strlen(proc_dir) + STATUS_SIZE + 1];
     strcpy(status_file_name, proc_dir);
     strcat(status_file_name, "/status");
@@ -195,14 +193,14 @@ static int check_process_usage(struct proc *process, char *proc_dir) {
     char statm_file_name[strlen(proc_dir) + STATUS_SIZE];
     strcpy(statm_file_name, proc_dir);
     strcat(statm_file_name, "/statm");
-    FILE *status = fopen(status_file_name, "r");
-    FILE *statm = fopen(statm_file_name, "r");
+    FILE* status = fopen(status_file_name, "r");
+    FILE* statm = fopen(statm_file_name, "r");
     int mem1 = -1, mem2 = -1, mem3 = -1, mem4 = -1, mem5 = -1, mem6 = -1, mem7 = -1;
     int result = 0;
-    if ((status != NULL) && (statm != NULL)) {
+    if((status != NULL) && (statm != NULL)) {
         // test if the process uses memory
         int res = fscanf(statm, "%d %d %d %d %d %d %d", &mem1, &mem2, &mem3, &mem4, &mem5, &mem6, &mem7);
-        if (((mem1 != 0) || (mem2 != 0) || (mem3 != 0) || (mem4 != 0) || (mem5 != 0) || (mem6 != 0) || (mem7 != 0)) && (res != EOF)) {
+        if(((mem1 != 0) || (mem2 != 0) || (mem3 != 0) || (mem4 != 0) || (mem5 != 0) || (mem6 != 0) || (mem7 != 0)) && (res != EOF)) {
             char line[LINE_SIZE];
             char name[FILE_NAME_SIZE];
             /* mem1 is a number of pages and it is VMSize
@@ -210,9 +208,9 @@ static int check_process_usage(struct proc *process, char *proc_dir) {
              * getpagesize gives the pages size in bytes */
             int memory = mem1 * (getpagesize() / 1024);
             // Parses the /proc/pid/status file by getting the first and the VmSize line and skipping the rest
-            if ((fgets(line, LINE_SIZE, status) != NULL) && (sscanf(line, "Name: %s", name) != EOF) && (memory != -1)) {
+            if((fgets(line, LINE_SIZE, status) != NULL) && (sscanf(line, "Name: %s", name) != EOF) && (memory != -1)) {
                 // If the current pid no longer references the same program as before
-                if ((strlen(process->name) != 0) && strcmp(name, process->name)) {
+                if((strlen(process->name) != 0) && strcmp(name, process->name)) {
                     reset_process(process);
                 }
                 /* set the name */
@@ -220,76 +218,71 @@ static int check_process_usage(struct proc *process, char *proc_dir) {
                 /* set VMRSS
                  * UsedMemory must be specified in kibibytes
                  * getpagesize gives the pages size in bytes */
-                if (process->UsedMemory == -1) {
+                if(process->UsedMemory == -1) {
                     process->UsedMemory = mem2 * (getpagesize() / 1024);
-                }
-                else {
+                } else {
                     process->OldUsedMemory = process->UsedMemory;
                     process->UsedMemory = mem2 * (getpagesize() / 1024);
                 }
                 //set current ram (VMSize)
                 process->Currentram = memory;
-            }
-            else {
+            } else {
                 result = 1;
             }
-        }
-        else {
+        } else {
             result = 2;
         }
-    }
-    else {
+    } else {
         result = 2;
     }
 
-    if (status != NULL) {
+    if(status != NULL) {
         fclose(status);
     }
-    if (statm != NULL) {
+    if(statm != NULL) {
         fclose(statm);
     }
     return result;
 }
 
-static struct proc **check_all_processes(struct proc **processes, int *p_used_size, int *p_processes_size) {
-    if (*p_processes_size == 0) {
+static struct proc** check_all_processes(struct proc** processes, int* p_used_size, int* p_processes_size) {
+    if(*p_processes_size == 0) {
         return NULL;
     }
-    DIR *d;
-    struct dirent *dir;
+    DIR* d;
+    struct dirent* dir;
     d = opendir(PROC_DIR);
-    if (d == NULL) {
+    if(d == NULL) {
         return NULL;
     }
 
     int used_size = *p_used_size;
     int processes_size = *p_processes_size;
-    while ((dir = readdir(d)) != NULL) {
-        if ((dir->d_type == DT_DIR) && is_proc(dir->d_name)) {
+    while((dir = readdir(d)) != NULL) {
+        if((dir->d_type == DT_DIR) && is_proc(dir->d_name)) {
             char proc_dir[strlen(PROC_DIR) + strlen(dir->d_name) + 1];
             strcpy(proc_dir, PROC_DIR);
             strcat(proc_dir, dir->d_name);
             int id = find_process_id_by_pid(processes, atoi(dir->d_name), used_size);
             // In case a new program was started during the last snapshot
-            if (id == -1) {
+            if(id == -1) {
                 processes[used_size]->pid = atoi(dir->d_name);
                 int result = check_process_usage(processes[used_size], proc_dir);
-                if (result == 0) {
-                    if (used_size == (processes_size - 1)) {
-                        struct proc **tmp_processes = (struct proc **) realloc(processes, sizeof(struct proc *) * processes_size * 2);
-                        if (tmp_processes) {
+                if(result == 0) {
+                    if(used_size == (processes_size - 1)) {
+                        struct proc** tmp_processes = (struct proc**) realloc(processes, sizeof(struct proc*) * processes_size * 2);
+                        if(tmp_processes) {
                             processes_size *= 2;
                             used_size = used_size + 1;
                             processes = tmp_processes;
-                        }
-                        else {
+                        } else {
                             SAH_TRACEZ_ERROR(ME, "Cannot allocate memory for process");
                             break;
                         }
 
-                        for (int i = used_size; i < processes_size; i++) {
-                            processes[i] = (struct proc *) malloc(sizeof(struct proc));
-                            if (!processes[i]) {
+                        for(int i = used_size; i < processes_size; i++) {
+                            processes[i] = (struct proc*) malloc(sizeof(struct proc));
+                            if(!processes[i]) {
                                 SAH_TRACEZ_ERROR(ME, "Cannot allocate memory for process %d", i);
                                 // set the size of the array to the last element we succeeded to allocate
                                 processes_size = i;
@@ -298,17 +291,15 @@ static struct proc **check_all_processes(struct proc **processes, int *p_used_si
                             reset_process(processes[i]);
                         }
 
-                        if (processes_size == used_size) {
+                        if(processes_size == used_size) {
                             SAH_TRACEZ_ERROR(ME, "processes_size == used_size due to memory allocation error so we can't continue checking processes");
                             break;
                         }
-                    }
-                    else {
+                    } else {
                         used_size++;
                     }
                 }
-            }
-            else {
+            } else {
                 check_process_usage(processes[id], proc_dir);
             }
         }
@@ -326,17 +317,17 @@ static struct proc **check_all_processes(struct proc **processes, int *p_used_si
 void memory_Leak(amxp_timer_t* timer UNUSED, void* priv UNUSED) {
     clean_processes(processesLeak, &usedLeakSize);
 
-    struct proc **tmp = check_all_processes(processesLeak, &usedLeakSize, &processesLeakSize);
-    if (tmp == NULL) {
+    struct proc** tmp = check_all_processes(processesLeak, &usedLeakSize, &processesLeakSize);
+    if(tmp == NULL) {
         SAH_TRACEZ_ERROR(ME, "Cannot browse system process list, giving up KPI report");
         return;
     }
     processesLeak = tmp;
 
     uint8_t n_leak_processes = 0;
-    for (int i = 0; i < usedLeakSize; i++) {
+    for(int i = 0; i < usedLeakSize; i++) {
         int32_t diff = processesLeak[i]->UsedMemory - processesLeak[i]->OldUsedMemory;
-        if ((processesLeak[i]->OldUsedMemory != -1) && ( diff >= leakThreshold)) {
+        if((processesLeak[i]->OldUsedMemory != -1) && ( diff >= leakThreshold)) {
             n_leak_processes++;
         }
     }
@@ -346,10 +337,10 @@ void memory_Leak(amxp_timer_t* timer UNUSED, void* priv UNUSED) {
     init_ce_batch(&ce_batch, n_leak_processes);
 
     // display top leakers
-    for (int i = 0; i < usedLeakSize; i++) {
+    for(int i = 0; i < usedLeakSize; i++) {
         int32_t diff = processesLeak[i]->UsedMemory - processesLeak[i]->OldUsedMemory;
         /* Check Blacklist */
-        if ((processesLeak[i]->OldUsedMemory != -1) && ( diff >= leakThreshold)) {
+        if((processesLeak[i]->OldUsedMemory != -1) && ( diff >= leakThreshold)) {
             Prplprobe__Internal__V1__Event e_mem_leak = PRPLPROBE__INTERNAL__V1__EVENT__INIT;
             init_event(&e_mem_leak, "Meminfopp", "Leak");
 
@@ -371,8 +362,8 @@ void memory_Leak(amxp_timer_t* timer UNUSED, void* priv UNUSED) {
     }
 
     // generate and send the event (base64 encoded serialized protobuf message)
-    char *b64_msg = gen_message(&ce_batch);
-    if (b64_msg) {
+    char* b64_msg = gen_message(&ce_batch);
+    if(b64_msg) {
         dc_logEvent(b64_msg, strlen(b64_msg) + 1, "MEMINFOPP");
         free(b64_msg);
     }
@@ -386,19 +377,19 @@ void memory_Leak(amxp_timer_t* timer UNUSED, void* priv UNUSED) {
 /* Top10 */
 
 void memory_Top10(amxp_timer_t* timer UNUSED, void* priv UNUSED) {
-    struct proc **processesTop10 = NULL;
+    struct proc** processesTop10 = NULL;
     int processesTop10Size = PATH_DEFAULT_SIZE;
     int topnb = 10;
 
-    processesTop10 = (struct proc **) malloc(sizeof(struct proc *) * PATH_DEFAULT_SIZE);
-    if (!processesTop10) {
+    processesTop10 = (struct proc**) malloc(sizeof(struct proc*) * PATH_DEFAULT_SIZE);
+    if(!processesTop10) {
         SAH_TRACEZ_ERROR(ME, "Cannot re-allocate memory for processes");
         return;
     }
 
-    for (int i = 0; i < PATH_DEFAULT_SIZE; i++) {
-        processesTop10[i] = (struct proc *) malloc(sizeof(struct proc));
-        if (!processesTop10[i]) {
+    for(int i = 0; i < PATH_DEFAULT_SIZE; i++) {
+        processesTop10[i] = (struct proc*) malloc(sizeof(struct proc));
+        if(!processesTop10[i]) {
             SAH_TRACEZ_ERROR(ME, "Cannot allocate memory for process %d", i);
             // set the size of the array to the last element we succeeded to allocate
             processesTop10Size = i;
@@ -408,8 +399,8 @@ void memory_Top10(amxp_timer_t* timer UNUSED, void* priv UNUSED) {
     }
     int usedTop10Size = 0;
 
-    struct proc **tmp = check_all_processes(processesTop10, &usedTop10Size, &processesTop10Size);
-    if (tmp == NULL) {
+    struct proc** tmp = check_all_processes(processesTop10, &usedTop10Size, &processesTop10Size);
+    if(tmp == NULL) {
         SAH_TRACEZ_ERROR(ME, "Cannot browse system process list, giving up KPI report");
         goto cleanup;
     }
@@ -417,7 +408,7 @@ void memory_Top10(amxp_timer_t* timer UNUSED, void* priv UNUSED) {
 
     qsort(processesTop10, usedTop10Size, sizeof(processesTop10[0]), compare);
     // display top 10 memory consumers :
-    if (usedTop10Size < 10) {
+    if(usedTop10Size < 10) {
         topnb = usedTop10Size;
     }
 
@@ -425,8 +416,8 @@ void memory_Top10(amxp_timer_t* timer UNUSED, void* priv UNUSED) {
     Io__Cloudevents__V1__CloudEventBatch ce_batch = IO__CLOUDEVENTS__V1__CLOUD_EVENT_BATCH__INIT;
     init_ce_batch(&ce_batch, topnb);
 
-    for (int i = 0; i < topnb; i++) {
-        if (processesTop10[i] == NULL) {
+    for(int i = 0; i < topnb; i++) {
+        if(processesTop10[i] == NULL) {
             continue;
         }
 
@@ -452,8 +443,8 @@ void memory_Top10(amxp_timer_t* timer UNUSED, void* priv UNUSED) {
     }
 
     // generate and send the event (base64 encoded serialized protobuf message)
-    char *b64_msg = gen_message(&ce_batch);
-    if (b64_msg) {
+    char* b64_msg = gen_message(&ce_batch);
+    if(b64_msg) {
         dc_logEvent(b64_msg, strlen(b64_msg) + 1, "MEMINFOPP");
         free(b64_msg);
     }
@@ -462,9 +453,9 @@ void memory_Top10(amxp_timer_t* timer UNUSED, void* priv UNUSED) {
     del_ce_batch(&ce_batch);
 
 cleanup:
-    if (processesTop10) {
-        for (int i = 0; i < processesTop10Size; i++) {
-            if (processesTop10[i]) {
+    if(processesTop10) {
+        for(int i = 0; i < processesTop10Size; i++) {
+            if(processesTop10[i]) {
                 free(processesTop10[i]);
             }
         }
@@ -477,9 +468,9 @@ cleanup:
 /* Global */
 
 void memory_Global(amxp_timer_t* timer UNUSED, void* priv UNUSED) {
-    FILE *fileSource = fopen(MEMINFO_PATH, "r");
+    FILE* fileSource = fopen(MEMINFO_PATH, "r");
 
-    if (!fileSource) {
+    if(!fileSource) {
         SAH_TRACEZ_ERROR(ME, "Unable to open file %s", MEMINFO_PATH);
         return;
     }
@@ -492,9 +483,9 @@ void memory_Global(amxp_timer_t* timer UNUSED, void* priv UNUSED) {
 
     int res = fscanf(fileSource, "MemTotal: %d kB\n MemFree: %d kB\n Buffers: %d kB\n Cached: %d kB\n", &MemTotal, &MemFree, &Buffers, &Cached);
     // Handling MemAvailable if present (https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git/commit/?id=34e431b0ae398fc54ea69ff85ec700722c9da773)
-    if (res == 2) {
+    if(res == 2) {
         res = fscanf(fileSource, "MemAvailable: %d kB\n Buffers: %d kB\n Cached: %d kB\n", &MemAvailable, &Buffers, &Cached);
-        if (res != 3) {
+        if(res != 3) {
             SAH_TRACEZ_ERROR(ME, "Unable to parse /proc/meminfo");
             fclose(fileSource);
             return;
@@ -525,8 +516,8 @@ void memory_Global(amxp_timer_t* timer UNUSED, void* priv UNUSED) {
     del_event(&e_mem_global);
 
     // generate and send the event (base64 encoded serialized protobuf message)
-    char *b64_msg = gen_message(&ce_batch);
-    if (b64_msg) {
+    char* b64_msg = gen_message(&ce_batch);
+    if(b64_msg) {
         dc_logEvent(b64_msg, strlen(b64_msg) + 1, "MEMINFO");
         free(b64_msg);
     }
@@ -541,9 +532,9 @@ void memory_Global(amxp_timer_t* timer UNUSED, void* priv UNUSED) {
 void memory_cleanup(void) {
     SAH_TRACEZ_INFO(ME, "Collector stopped.");
 
-    if (processesLeak) {
-        for (int i = 0; i < processesLeakSize; i++) {
-            if (processesLeak[i]) {
+    if(processesLeak) {
+        for(int i = 0; i < processesLeakSize; i++) {
+            if(processesLeak[i]) {
                 free(processesLeak[i]);
             }
         }
@@ -554,15 +545,15 @@ void memory_cleanup(void) {
 void memory_init(void) {
     SAH_TRACEZ_INFO(ME, "Collector started.");
 
-    processesLeak = (struct proc **) malloc(sizeof(struct proc *) * PATH_DEFAULT_SIZE);
-    if (!processesLeak) {
+    processesLeak = (struct proc**) malloc(sizeof(struct proc*) * PATH_DEFAULT_SIZE);
+    if(!processesLeak) {
         SAH_TRACEZ_ERROR(ME, "Cannot allocate memory for process");
         return;
     }
 
-    for (int i = 0; i < PATH_DEFAULT_SIZE; i++) {
-        processesLeak[i] = (struct proc *) malloc(sizeof(struct proc));
-        if (!processesLeak[i]) {
+    for(int i = 0; i < PATH_DEFAULT_SIZE; i++) {
+        processesLeak[i] = (struct proc*) malloc(sizeof(struct proc));
+        if(!processesLeak[i]) {
             SAH_TRACEZ_ERROR(ME, "Cannot allocate memory for process %d", i);
             // set the size of the array to the last element we succeeded to allocate
             processesLeakSize = i;

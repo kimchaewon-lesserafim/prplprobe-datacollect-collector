@@ -77,7 +77,7 @@ static int init_amxrt_client(int argc, char* argv[]) {
     amxc_var_t* syssigs = NULL;
     amxc_var_t* config = NULL;
     amxo_parser_t* parser = NULL;
-    
+
     amxrt_new();
 
     config = amxrt_get_config();
@@ -96,7 +96,7 @@ static int init_amxrt_client(int argc, char* argv[]) {
 
     // add the auto save - needs configuration in config section
     amxo_parser_add_entry_point(parser, amxrt_dm_save_load_main);
-    
+
     // load all backends
     // connect to all sockets (if any)
     // create listen sockets (if any)
@@ -113,7 +113,7 @@ static int init_amxrt_client(int argc, char* argv[]) {
     // create event loop
     retval = amxrt_el_create();
     when_failed(retval, leave);
-    
+
 leave:
     return retval;
 }
@@ -164,7 +164,7 @@ int main(int argc, char* argv[]) {
 
     // start the event loop
     amxrt_el_start(); // will block until amxrt_el_stop is called
-    
+
 leave:
     // Module cleanup
     cpu_cleanup();

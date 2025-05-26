@@ -76,7 +76,7 @@ long long unsigned int cpuload_prev = 0;
 long long unsigned int cpuload_element[] = {0, 0, 0, 0, 0, 0, 0, 0, 0};
 long long unsigned int cpuload_element_prev[] = {0, 0, 0, 0, 0, 0, 0, 0, 0};
 
-struct proc **processes = NULL;
+struct proc** processes = NULL;
 int processes_size = PATH_DEFAULT_SIZE;
 int used_size = 0;
 
@@ -94,45 +94,43 @@ struct proc {
 /* Common functions */
 
 // Qsort's compare function.
-static int compare(const void *a, const void *b) {
-    const struct proc *p1 = *(struct proc **) a;
-    const struct proc *p2 = *(struct proc **) b;
+static int compare(const void* a, const void* b) {
+    const struct proc* p1 = *(struct proc**) a;
+    const struct proc* p2 = *(struct proc**) b;
 
     // No risk of int overflow as current is always > previous.
     long unsigned ratiop1 = p1->ratio_user + p1->ratio_system;
     long unsigned ratiop2 = p2->ratio_user + p2->ratio_system;
 
     // 0ull to prevent int overflow
-    if (ratiop1 > ratiop2) {
+    if(ratiop1 > ratiop2) {
         return -1;
-    }
-    else if (ratiop1 == ratiop2) {
+    } else if(ratiop1 == ratiop2) {
         return 0;
-    }
-    else {
+    } else {
         return 1;
     }
 }
 
-static int find_process_id_by_pid(struct proc **process, int needle, int size) {
-    for (int i = 0; i < size; i++) {
-        if (process[i]->pid == needle) {
+static int find_process_id_by_pid(struct proc** process, int needle, int size) {
+    for(int i = 0; i < size; i++) {
+        if(process[i]->pid == needle) {
             return i;
         }
     }
     return -1;
 }
 
-static int is_proc(char *name) {
-    for (unsigned i = 0; i < strlen(name); i++) {
-        if (!isdigit(name[i])) {
+static int is_proc(char* name) {
+    for(unsigned i = 0; i < strlen(name); i++) {
+        if(!isdigit(name[i])) {
             return 0;
         }
     }
     return 1;
 }
 
-static void reset_process(struct proc *proc) {
+static void reset_process(struct proc* proc) {
     proc->name[0] = '\0';
     proc->current_user = 0;
     proc->current_system = 0;
@@ -144,7 +142,7 @@ static void reset_process(struct proc *proc) {
 }
 
 static void shift_processes_array(int from_index) {
-    for (int k = from_index; k < used_size; k++) {
+    for(int k = from_index; k < used_size; k++) {
         strcpy(processes[k]->name, processes[k + 1]->name);
         processes[k]->current_user = processes[k + 1]->current_user;
         processes[k]->current_system = processes[k + 1]->current_system;
@@ -157,18 +155,18 @@ static void shift_processes_array(int from_index) {
     reset_process(processes[used_size]);
 }
 
-static int file_exist(char *filename) {
+static int file_exist(char* filename) {
     struct stat buffer;
     return (stat(filename, &buffer) == 0);
 }
 
 static void clean_processes(void) {
-    for (int i = 0; i < used_size; i++) {
+    for(int i = 0; i < used_size; i++) {
         int path_len = strlen(PROC_DIR) + 5 + strlen("/status");
         char path[path_len + 1];
         snprintf(path, path_len + 1, PROC_DIR "/%d/status", processes[i]->pid);
         //if the process was killed, we delete it and shift the whole array
-        if (!file_exist(path)) {
+        if(!file_exist(path)) {
             used_size -= 1;
             reset_process(processes[i]);
             shift_processes_array(i);
@@ -177,36 +175,35 @@ static void clean_processes(void) {
 }
 
 static void reset_all_processes(void) {
-    for (int i = 0; i < used_size; i++) {
+    for(int i = 0; i < used_size; i++) {
         reset_process(processes[i]);
     }
     used_size = 0;
 }
 
-static int check_process_usage(struct proc *process, char *proc_dir) {
+static int check_process_usage(struct proc* process, char* proc_dir) {
     char stat_file_name[strlen(proc_dir) + STAT_SIZE + 1];
     strcpy(stat_file_name, proc_dir);
     strcat(stat_file_name, "/stat");
 
-    FILE *status = fopen(stat_file_name, "r");
+    FILE* status = fopen(stat_file_name, "r");
     int result = 0;
-    if (status != NULL) {
+    if(status != NULL) {
         char line[LINE_SIZE];
         char name[FILE_NAME_SIZE];
         long unsigned int user_time = 0;
         long unsigned int system_time = 0;
 
-        if ((fgets(line, LINE_SIZE, status) != NULL) && (sscanf(line, "%*d %s %*c %*d %*d %*d %*d %*d %*u %*u %*u %*u %*u %lu %lu", name, &user_time, &system_time) != EOF)) {
+        if((fgets(line, LINE_SIZE, status) != NULL) && (sscanf(line, "%*d %s %*c %*d %*d %*d %*d %*d %*u %*u %*u %*u %*u %lu %lu", name, &user_time, &system_time) != EOF)) {
             // If the current pid no longer references the same program as before
-            if ((process->pid != -1) && strcmp(name, process->name)) {
+            if((process->pid != -1) && strcmp(name, process->name)) {
                 reset_process(process);
             }
-            if (process->pid == -1) {
+            if(process->pid == -1) {
                 strcpy(process->name, name);
                 process->current_user = user_time;
                 process->current_system = system_time;
-            }
-            else {
+            } else {
                 process->previous_user = process->current_user;
                 process->previous_system = process->current_system;
                 process->current_user = user_time;
@@ -214,13 +211,11 @@ static int check_process_usage(struct proc *process, char *proc_dir) {
                 process->ratio_user = process->current_user - process->previous_user;
                 process->ratio_system = process->current_system - process->previous_system;
             }
-        }
-        else {
+        } else {
             result = 1;
         }
         fclose(status);
-    }
-    else {
+    } else {
         result = 2;
     }
     return result;
@@ -228,22 +223,22 @@ static int check_process_usage(struct proc *process, char *proc_dir) {
 
 static void computeCpuLoad(void) {
     int num;
-    FILE *fileSource;
+    FILE* fileSource;
     cpuload = 0;
     fileSource = fopen(CPU_PATH, "r");
-    if (!fileSource) {
+    if(!fileSource) {
         return;
     }
 
     long long unsigned int cpu_elem[9] = {0, 0, 0, 0, 0, 0, 0, 0, 0};
     num = fscanf(fileSource, "cpu  %llu %llu %llu %llu %llu %llu %llu %llu %llu", &cpu_elem[0], &cpu_elem[1], &cpu_elem[2], &cpu_elem[3], &cpu_elem[4], &cpu_elem[5], &cpu_elem[6], &cpu_elem[7], &cpu_elem[8]);
 
-    if (num != 9) {
+    if(num != 9) {
         fclose(fileSource);
         return;
     }
 
-    for (int i = 0; i < 9; i++) {
+    for(int i = 0; i < 9; i++) {
         cpuload = cpuload + cpu_elem[i];
     }
     fclose(fileSource);
@@ -251,37 +246,36 @@ static void computeCpuLoad(void) {
 }
 
 // Checks the cpu usage of every process.
-static struct proc **check_all_processes(void) {
-    DIR *d;
-    struct dirent *dir;
+static struct proc** check_all_processes(void) {
+    DIR* d;
+    struct dirent* dir;
     d = opendir(PROC_DIR);
-    if (d == NULL) {
+    if(d == NULL) {
         return NULL;
     }
 
-    while ((dir = readdir(d)) != NULL) {
-        if ((dir->d_type == DT_DIR) && is_proc(dir->d_name)) {
+    while((dir = readdir(d)) != NULL) {
+        if((dir->d_type == DT_DIR) && is_proc(dir->d_name)) {
             char proc_dir[strlen(PROC_DIR) + strlen(dir->d_name) + 1];
             strcpy(proc_dir, PROC_DIR);
             strcat(proc_dir, dir->d_name);
             int pos = find_process_id_by_pid(processes, atoi(dir->d_name), used_size);
-            if (pos == -1) {
+            if(pos == -1) {
                 int result = check_process_usage(processes[used_size], proc_dir);
-                if (result == 0) {
+                if(result == 0) {
                     processes[used_size]->pid = atoi(dir->d_name);
-                    if (used_size == processes_size - 1) {
-                        struct proc **tmp_processes = (struct proc **) realloc(processes, sizeof(struct proc *) * processes_size * 2);
-                        if (tmp_processes) {
+                    if(used_size == processes_size - 1) {
+                        struct proc** tmp_processes = (struct proc**) realloc(processes, sizeof(struct proc*) * processes_size * 2);
+                        if(tmp_processes) {
                             processes_size *= 2;
                             used_size = used_size + 1;
                             processes = tmp_processes;
-                        }
-                        else {
+                        } else {
                             SAH_TRACEZ_ERROR(ME, "Cannot re-allocate memory for processes");
                         }
-                        for (int i = used_size; i < processes_size; i++) {
-                            processes[i] = (struct proc *) malloc(sizeof(struct proc));
-                            if (!processes[i]) {
+                        for(int i = used_size; i < processes_size; i++) {
+                            processes[i] = (struct proc*) malloc(sizeof(struct proc));
+                            if(!processes[i]) {
                                 SAH_TRACEZ_ERROR(ME, "Cannot allocate memory for process %d", i);
                                 // set the size of the array to the last element we succeeded to allocate
                                 processes_size = i;
@@ -289,17 +283,14 @@ static struct proc **check_all_processes(void) {
                             }
                             reset_process(processes[i]);
                         }
-                    }
-                    else {
+                    } else {
                         used_size++;
                     }
                 }
-            }
-            else {
+            } else {
                 check_process_usage(processes[pos], proc_dir);
             }
-        }
-        else if (!strcmp(dir->d_name, "stat")) {
+        } else if(!strcmp(dir->d_name, "stat")) {
             computeCpuLoad();
         }
     }
@@ -310,12 +301,12 @@ static struct proc **check_all_processes(void) {
 /* END */
 
 
-static void removeChar(char *str, char garbage) {
+static void removeChar(char* str, char garbage) {
 
-    char *src, *dst;
-    for (src = dst = str; *src != '\0'; src++) {
+    char* src, * dst;
+    for(src = dst = str; *src != '\0'; src++) {
         *dst = *src;
-        if (*dst != garbage) {
+        if(*dst != garbage) {
             dst++;
         }
     }
@@ -330,32 +321,32 @@ static void removeChar(char *str, char garbage) {
 void cpu_Top10(amxp_timer_t* timer UNUSED, void* priv UNUSED) {
     clean_processes();
 
-    struct proc **tmp = check_all_processes();
-    if (tmp == NULL) {
+    struct proc** tmp = check_all_processes();
+    if(tmp == NULL) {
         SAH_TRACEZ_ERROR(ME, "Cannot browse system process list, giving up KPI report");
         return;
     }
     processes = tmp;
 
-    if (used_size == 0) {
+    if(used_size == 0) {
         SAH_TRACEZ_INFO(ME, "used_size = 0");
         return;
     }
 
-    if (!cpuload) {
+    if(!cpuload) {
         SAH_TRACEZ_INFO(ME, "cpuload = 0");
         return;
     }
 
     // if we haven't calculated the right values yet.
-    if (!cpuload_prev) {
+    if(!cpuload_prev) {
         cpuload_prev = cpuload;
         SAH_TRACEZ_INFO(ME, "First measurement");
         return;
     }
     long long unsigned int cpu_total_pp = (cpuload - cpuload_prev) / 100;
 
-    if (!cpu_total_pp) {
+    if(!cpu_total_pp) {
         SAH_TRACEZ_INFO(ME, "Current cpu load is equal than previous");
         return;
     }
@@ -363,7 +354,7 @@ void cpu_Top10(amxp_timer_t* timer UNUSED, void* priv UNUSED) {
 
     qsort(processes, used_size, sizeof(processes[0]), compare);
 
-    if ((processes[0]->ratio_user == 0) && (processes[0]->ratio_system == 0)) {
+    if((processes[0]->ratio_user == 0) && (processes[0]->ratio_system == 0)) {
         SAH_TRACEZ_INFO(ME, "All 0%%");
         return;
     }
@@ -371,7 +362,7 @@ void cpu_Top10(amxp_timer_t* timer UNUSED, void* priv UNUSED) {
     // Display top 10 cpu consumers :
     int topnb = 10;
 
-    if (used_size < 10) {
+    if(used_size < 10) {
         topnb = used_size;
     }
 
@@ -379,13 +370,13 @@ void cpu_Top10(amxp_timer_t* timer UNUSED, void* priv UNUSED) {
     Io__Cloudevents__V1__CloudEventBatch ce_batch = IO__CLOUDEVENTS__V1__CLOUD_EVENT_BATCH__INIT;
     init_ce_batch(&ce_batch, topnb);
 
-    for (int i = 0; i < topnb; i++) {
-        if (!processes[i]) {
+    for(int i = 0; i < topnb; i++) {
+        if(!processes[i]) {
             continue;
         }
         int process_percentage = (processes[i]->ratio_user + processes[i]->ratio_system) / cpu_total_pp;
 
-        char *name = strdup(processes[i]->name);
+        char* name = strdup(processes[i]->name);
         removeChar(name, '(');
         removeChar(name, ')');
 
@@ -414,8 +405,8 @@ void cpu_Top10(amxp_timer_t* timer UNUSED, void* priv UNUSED) {
     }
 
     // generate and send the event (base64 encoded serialized protobuf message)
-    char *b64_msg = gen_message(&ce_batch);
-    if (b64_msg) {
+    char* b64_msg = gen_message(&ce_batch);
+    if(b64_msg) {
         dc_logEvent(b64_msg, strlen(b64_msg) + 1, "CPUPP");
         free(b64_msg);
     }
@@ -430,8 +421,8 @@ void cpu_Top10(amxp_timer_t* timer UNUSED, void* priv UNUSED) {
 
 void cpu_Global(amxp_timer_t* timer UNUSED, void* priv UNUSED) {
 
-    FILE *fileSource = fopen(CPU_PATH, "r");
-    if (!fileSource) {
+    FILE* fileSource = fopen(CPU_PATH, "r");
+    if(!fileSource) {
         return;
     }
 
@@ -442,21 +433,21 @@ void cpu_Global(amxp_timer_t* timer UNUSED, void* priv UNUSED) {
     fclose(fileSource);
 
     long long unsigned int zero_all[] = {0, 0, 0, 0, 0, 0, 0, 0, 0};
-    if (!memcmp(cpuload_element_prev, zero_all, sizeof(cpuload_element_prev))) {
+    if(!memcmp(cpuload_element_prev, zero_all, sizeof(cpuload_element_prev))) {
         return;
     }
-    if (num != 9) {
+    if(num != 9) {
         return;
     }
 
     long long unsigned int cpuload_element_ratio[9] = {0, 0, 0, 0, 0, 0, 0, 0, 0};
     size_t array_length = sizeof(cpuload_element_ratio) / sizeof(cpuload_element_ratio[0]);
-    for (size_t i = 0; i < array_length; i++) {
+    for(size_t i = 0; i < array_length; i++) {
         cpuload_element_ratio[i] = cpuload_element[i] - cpuload_element_prev[i];
     }
 
     long long unsigned int cputotal = 0;
-    for (size_t i = 0; i < array_length; i++) {
+    for(size_t i = 0; i < array_length; i++) {
         cputotal += cpuload_element_ratio[i];
     }
     cputotal = cputotal / 100;
@@ -490,8 +481,8 @@ void cpu_Global(amxp_timer_t* timer UNUSED, void* priv UNUSED) {
     del_event(&e_cpu_global);
 
     // generate and send the event (base64 encoded serialized protobuf message)
-    char *b64_msg = gen_message(&ce_batch);
-    if (b64_msg) {
+    char* b64_msg = gen_message(&ce_batch);
+    if(b64_msg) {
         dc_logEvent(b64_msg, strlen(b64_msg) + 1, "CPU");
         free(b64_msg);
     }
@@ -505,9 +496,9 @@ void cpu_Global(amxp_timer_t* timer UNUSED, void* priv UNUSED) {
 void cpu_cleanup(void) {
     reset_all_processes();
 
-    if (processes) {
-        for (int i = 0; i < processes_size; i++) {
-            if (processes[i]) {
+    if(processes) {
+        for(int i = 0; i < processes_size; i++) {
+            if(processes[i]) {
                 free(processes[i]);
             }
         }
@@ -516,12 +507,12 @@ void cpu_cleanup(void) {
 }
 
 void cpu_init(void) {
-    processes = (struct proc **) malloc(sizeof(struct proc *) * PATH_DEFAULT_SIZE);
+    processes = (struct proc**) malloc(sizeof(struct proc*) * PATH_DEFAULT_SIZE);
 
-    for (int i = 0; i < PATH_DEFAULT_SIZE; i++) {
-        processes[i] = (struct proc *) malloc(sizeof(struct proc));
+    for(int i = 0; i < PATH_DEFAULT_SIZE; i++) {
+        processes[i] = (struct proc*) malloc(sizeof(struct proc));
 
-        if (!processes[i]) {
+        if(!processes[i]) {
             // set the size of the array to the last element we succeeded to allocate
             processes_size = i;
             break;

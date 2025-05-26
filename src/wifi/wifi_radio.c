@@ -63,17 +63,17 @@
 #include <wifi.h>
 #define ME "wifi"
 
-static void send_Radio(amxc_var_t *data) {
+static void send_Radio(amxc_var_t* data) {
     SAH_TRACEZ_INFO(ME, "Sending wifi Radio data");
     // ---------------- format data ----------------
     // KPI to recover
     Kpi__Wifi__V1__WifiRadio kpi = KPI__WIFI__V1__WIFI_RADIO__INIT;
 
     // add KPI to protobuf data type
-    kpi.name = (char *) GET_CHAR(data, "name");
+    kpi.name = (char*) GET_CHAR(data, "name");
 
-    amxc_llist_t *csv_list = amxc_var_dyncast(amxc_llist_t, GET_ARG(data, "cleareddfschannels"));
-    kpi.cleareddfschannels = (uint32_t *) calloc(amxc_llist_size(csv_list), sizeof(uint32_t));
+    amxc_llist_t* csv_list = amxc_var_dyncast(amxc_llist_t, GET_ARG(data, "cleareddfschannels"));
+    kpi.cleareddfschannels = (uint32_t*) calloc(amxc_llist_size(csv_list), sizeof(uint32_t));
     kpi.n_cleareddfschannels = 0;
 
     amxc_llist_for_each(it, csv_list) {
@@ -83,17 +83,17 @@ static void send_Radio(amxc_var_t *data) {
 
     kpi.channel = GET_UINT32(data, "channel");
     kpi.dfschannelchangeeventcounter = GET_UINT32(data, "dfschannelchangeeventcounter");
-    kpi.radiostatus = (char *) GET_CHAR(data, "radiostatus");
-    kpi.bandwidth = (char *) GET_CHAR(data, "bandwidth");
-    kpi.currentbandwidth = (char *) GET_CHAR(data, "currentbandwidth");
-    kpi.autochannelenable = (char *) GET_CHAR(data, "autochannelenable");
-    kpi.channelchangereason = (char *) GET_CHAR(data, "channelchangereason");
-    kpi.frequency = (char *) GET_CHAR(data, "frequency");
-    kpi.status = (char *) GET_CHAR(data, "status");
+    kpi.radiostatus = (char*) GET_CHAR(data, "radiostatus");
+    kpi.bandwidth = (char*) GET_CHAR(data, "bandwidth");
+    kpi.currentbandwidth = (char*) GET_CHAR(data, "currentbandwidth");
+    kpi.autochannelenable = (char*) GET_CHAR(data, "autochannelenable");
+    kpi.channelchangereason = (char*) GET_CHAR(data, "channelchangereason");
+    kpi.frequency = (char*) GET_CHAR(data, "frequency");
+    kpi.status = (char*) GET_CHAR(data, "status");
 
     // ---------------- encapsulate and send ----------------
-    const char *kpi_name = "Wifi";
-    const char *kpi_type = "Radio";
+    const char* kpi_name = "Wifi";
+    const char* kpi_type = "Radio";
     char kpi_url[100];
     snprintf(kpi_url, sizeof(kpi_url), "%s%s", TYPE_URL, kpi_type);
 
@@ -114,8 +114,8 @@ static void send_Radio(amxc_var_t *data) {
     add_event_to_batch(&ce_batch, e_probe);
 
     // generate and send the event (base64 encoded serialized protobuf message)
-    char *b64_msg = gen_message(&ce_batch);
-    if (b64_msg) {
+    char* b64_msg = gen_message(&ce_batch);
+    if(b64_msg) {
         dc_logEvent(b64_msg, strlen(b64_msg) + 1, kpi_name);
         free(b64_msg);
     }
@@ -131,8 +131,8 @@ static void send_Radio(amxc_var_t *data) {
 //TODO Put on EVENT !
 // Trigger at boot and event
 void wifi_Radio(amxp_timer_t* timer UNUSED, void* priv UNUSED) {
-    amxb_bus_ctx_t *bus_ctx = get_bus_ctx();
-    if (!bus_ctx) {
+    amxb_bus_ctx_t* bus_ctx = get_bus_ctx();
+    if(!bus_ctx) {
         SAH_TRACEZ_ERROR(ME, "Cannot retrieve bus ctx");
         return;
     }
@@ -143,12 +143,12 @@ void wifi_Radio(amxp_timer_t* timer UNUSED, void* priv UNUSED) {
     amxc_var_t ret_instances;
     amxc_var_init(&ret_instances);
     retval = amxb_call(bus_ctx, "WiFi.Radio.", "_get_instances", NULL, &ret_instances, 5);
-    if (retval != amxd_status_ok) {
+    if(retval != amxd_status_ok) {
         SAH_TRACEZ_ERROR(ME, "Failed to get %s , Return status = %d", "WiFi.Radio.", retval);
     }
 
     amxc_var_for_each(it_var, amxc_var_get_path(&ret_instances, "0", AMXC_VAR_FLAG_DEFAULT)) {
-        const char *radio_key = amxc_var_key(it_var);
+        const char* radio_key = amxc_var_key(it_var);
 
         amxc_var_t radio;
         amxc_var_init(&radio);
@@ -158,7 +158,7 @@ void wifi_Radio(amxp_timer_t* timer UNUSED, void* priv UNUSED) {
 
         snprintf(path, sizeof(path), "%sOperatingFrequencyBand", radio_key);
         retval = amxb_get(bus_ctx, path, 0, &ret, 5);
-        if (retval != amxd_status_ok) {
+        if(retval != amxd_status_ok) {
             SAH_TRACEZ_ERROR(ME, "Failed to get %s , Return status = %d", path, retval);
         }
         amxc_var_add_key(cstring_t, &radio, "name", getRadioWifiName(GETP_CHAR(&ret, "0.0.OperatingFrequencyBand")));
@@ -166,7 +166,7 @@ void wifi_Radio(amxp_timer_t* timer UNUSED, void* priv UNUSED) {
 
         snprintf(path, sizeof(path), "%sChannelMgt.", radio_key);
         retval = amxb_get(bus_ctx, path, 0, &ret, 5);
-        if (retval != amxd_status_ok) {
+        if(retval != amxd_status_ok) {
             SAH_TRACEZ_ERROR(ME, "Failed to get %s , Return status = %d", path, retval);
         }
         amxc_var_add_key(cstring_t, &radio, "cleareddfschannels", GETP_CHAR(&ret, "0.0.ClearedDfsChannels"));
@@ -174,7 +174,7 @@ void wifi_Radio(amxp_timer_t* timer UNUSED, void* priv UNUSED) {
 
         snprintf(path, sizeof(path), "%s", radio_key);
         retval = amxb_get(bus_ctx, path, 0, &ret, 5);
-        if (retval != amxd_status_ok) {
+        if(retval != amxd_status_ok) {
             SAH_TRACEZ_ERROR(ME, "Failed to get %s , Return status = %d", path, retval);
         }
         amxc_var_add_key(uint32_t, &radio, "channel", GETP_UINT32(&ret, "0.0.Channel"));

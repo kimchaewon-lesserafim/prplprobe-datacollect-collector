@@ -71,18 +71,18 @@ extern "C"
 #include <collectors.h>
 
 typedef struct _device_info_t {
-    char *cpe_type;
-    char *serial_number;
-    char *mac_address;
-    char *firmware;
-    char *ip_address;
-    char *device_type;
+    char* cpe_type;
+    char* serial_number;
+    char* mac_address;
+    char* firmware;
+    char* ip_address;
+    char* device_type;
 } device_info_t;
 
 
 void init_deviceinfo(void);
 void clean_deviceinfo(void);
-device_info_t *get_deviceinfo(void);
+device_info_t* get_deviceinfo(void);
 
 #ifdef __cplusplus
 }

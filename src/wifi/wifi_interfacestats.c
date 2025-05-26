@@ -64,16 +64,16 @@
 
 #define ME "wifi"
 
-static void send_InterfaceStats(amxc_var_t *data) {
+static void send_InterfaceStats(amxc_var_t* data) {
     SAH_TRACEZ_INFO(ME, "Sending wifi InterfaceStats data");
     // ---------------- format data ----------------
     // KPI to recover
     Kpi__Wifi__V1__WifiInterfaceStats kpi = KPI__WIFI__V1__WIFI_INTERFACE_STATS__INIT;
 
     // add KPI to protobuf data type
-    kpi.interface = (char *) GET_CHAR(data, "interface");
-    kpi.agginterface = (char *) GET_CHAR(data, "agginterface");
-    kpi.flag = (char *) GET_CHAR(data, "flag");
+    kpi.interface = (char*) GET_CHAR(data, "interface");
+    kpi.agginterface = (char*) GET_CHAR(data, "agginterface");
+    kpi.flag = (char*) GET_CHAR(data, "flag");
 
     kpi.broadcastpacketsreceived = GET_UINT64(data, "broadcastpacketsreceived");
     kpi.broadcastpacketssent = GET_UINT64(data, "broadcastpacketssent");
@@ -99,13 +99,13 @@ static void send_InterfaceStats(amxc_var_t *data) {
     kpi.n_wmmfailedsent = 4;
     kpi.wmmfailedsent = array_wmmfailedsent; // uint64_t list
 
-    kpi.vapmode = (char *) GET_CHAR(data, "vapmode");
-    kpi.hotspottype = (char *) GET_CHAR(data, "hotspottype");
+    kpi.vapmode = (char*) GET_CHAR(data, "vapmode");
+    kpi.hotspottype = (char*) GET_CHAR(data, "hotspottype");
 
     // ---------------- encapsulate and send ----------------
 
-    const char *kpi_name = "Wifi";
-    const char *kpi_type = "InterfaceStats";
+    const char* kpi_name = "Wifi";
+    const char* kpi_type = "InterfaceStats";
     char kpi_url[100];
     snprintf(kpi_url, sizeof(kpi_url), "%s%s", TYPE_URL, kpi_type);
 
@@ -124,8 +124,8 @@ static void send_InterfaceStats(amxc_var_t *data) {
     add_event_to_batch(&ce_batch, e_probe);
 
     // generate and send the event (base64 encoded serialized protobuf message)
-    char *b64_msg = gen_message(&ce_batch);
-    if (b64_msg) {
+    char* b64_msg = gen_message(&ce_batch);
+    if(b64_msg) {
         dc_logEvent(b64_msg, strlen(b64_msg) + 1, kpi_name);
         free(b64_msg);
     }
@@ -138,13 +138,13 @@ static void send_InterfaceStats(amxc_var_t *data) {
 // Trigger periodic
 void wifi_InterfaceStats(amxp_timer_t* timer UNUSED, void* priv) {
     char* interface = (char* ) priv;
-    if (strcmp(interface, "Radio") && strcmp(interface, "SSID")) {
+    if(strcmp(interface, "Radio") && strcmp(interface, "SSID")) {
         SAH_TRACEZ_ERROR(ME, "Interface not defined");
         return;
     }
 
-    amxb_bus_ctx_t *bus_ctx = get_bus_ctx();
-    if (!bus_ctx) {
+    amxb_bus_ctx_t* bus_ctx = get_bus_ctx();
+    if(!bus_ctx) {
         SAH_TRACEZ_ERROR(ME, "Cannot retrieve bus ctx");
         return;
     }
@@ -157,12 +157,12 @@ void wifi_InterfaceStats(amxp_timer_t* timer UNUSED, void* priv) {
     amxc_var_t ret_instances;
     amxc_var_init(&ret_instances);
     retval = amxb_call(bus_ctx, path, "_get_instances", NULL, &ret_instances, 5);
-    if (retval != amxd_status_ok) {
+    if(retval != amxd_status_ok) {
         SAH_TRACEZ_ERROR(ME, "Failed to get %s , Return status = %d", path, retval);
     }
 
     amxc_var_for_each(it_var, amxc_var_get_path(&ret_instances, "0", AMXC_VAR_FLAG_DEFAULT)) {
-        const char *radio_key = amxc_var_key(it_var);
+        const char* radio_key = amxc_var_key(it_var);
 
         amxc_var_t interface_stats;
         amxc_var_init(&interface_stats);
@@ -174,26 +174,25 @@ void wifi_InterfaceStats(amxp_timer_t* timer UNUSED, void* priv) {
         amxc_var_add_key(cstring_t, &interface_stats, "flag", strcmp(interface, "SSID") ? "Radio" : "VAP");
 
         // Get the OperatingFrequencyBand to fill the interface
-        if (strcmp(interface, "Radio") == 0) {
+        if(strcmp(interface, "Radio") == 0) {
             snprintf(path, sizeof(path), "%sOperatingFrequencyBand", radio_key);
-        }
-        else {
+        } else {
             snprintf(path, sizeof(path), "%sLowerLayers", radio_key);
             retval = amxb_get(bus_ctx, path, 0, &ret, 5);
-            if (retval != amxd_status_ok) {
+            if(retval != amxd_status_ok) {
                 SAH_TRACEZ_ERROR(ME, "Failed to get %s , Return status = %d", path, retval);
             }
             snprintf(path, sizeof(path), "%s.OperatingFrequencyBand", GETP_CHAR(&ret, "0.0.LowerLayers"));
         }
         retval = amxb_get(bus_ctx, path, 0, &ret, 5);
-        if (retval != amxd_status_ok) {
+        if(retval != amxd_status_ok) {
             SAH_TRACEZ_ERROR(ME, "Failed to get %s , Return status = %d", path, retval);
         }
         amxc_var_add_key(cstring_t, &interface_stats, "interface", getRadioWifiName(GETP_CHAR(&ret, "0.0.OperatingFrequencyBand")));
 
         snprintf(path, sizeof(path), "%s", radio_key);
         retval = amxb_call(bus_ctx, path, (strcmp(interface, "SSID") ? "getRadioStats" : "getSSIDStats"), NULL, &ret, 5);
-        if (retval != amxd_status_ok) {
+        if(retval != amxd_status_ok) {
             SAH_TRACEZ_ERROR(ME, "Failed to get %s get Stats, Return status = %d", path, retval);
         }
         amxc_var_add_key(uint64_t, &interface_stats, "broadcastpacketsreceived", GETP_UINT64(&ret, "0.BroadcastPacketsReceived"));

@@ -65,7 +65,7 @@
 
 #define ME "cloudevent"
 
-static void set_e_timestamp(Prplprobe__Internal__V1__Event *event) {
+static void set_e_timestamp(Prplprobe__Internal__V1__Event* event) {
     struct timeval tv;
     gettimeofday(&tv, NULL);
     event->timestamp = calloc(1, sizeof(Prplprobe__Internal__V1__Timestamp));
@@ -74,14 +74,14 @@ static void set_e_timestamp(Prplprobe__Internal__V1__Event *event) {
     event->timestamp->nanos = tv.tv_usec * 1000;
 }
 
-void init_event(Prplprobe__Internal__V1__Event *event, const char *kpiname, const char *kpitype) {
+void init_event(Prplprobe__Internal__V1__Event* event, const char* kpiname, const char* kpitype) {
     event->kpiname = strdup(kpiname);
     event->kpitype = strdup(kpitype);
     event->event_data = calloc(1, sizeof(Prplprobe__Internal__V1__Any));
     set_e_timestamp(event);
 }
 
-void del_event(Prplprobe__Internal__V1__Event *event) {
+void del_event(Prplprobe__Internal__V1__Event* event) {
     free(event->kpiname);
     free(event->kpitype);
     free(event->event_data->type_url);
@@ -90,17 +90,16 @@ void del_event(Prplprobe__Internal__V1__Event *event) {
     free(event->timestamp);
 }
 
-static void ce_attval_set_string(Io__Cloudevents__V1__CloudEvent *ce, const char *attr_name, const char *attr_value) {
-    for (size_t i = 0; i < ce->n_attributes; i++) {
-        if (!strcmp(ce->attributes[i]->key, "")) {
+static void ce_attval_set_string(Io__Cloudevents__V1__CloudEvent* ce, const char* attr_name, const char* attr_value) {
+    for(size_t i = 0; i < ce->n_attributes; i++) {
+        if(!strcmp(ce->attributes[i]->key, "")) {
             ce->attributes[i]->key = strdup(attr_name);
             ce->attributes[i]->value = calloc(1, sizeof(Io__Cloudevents__V1__CloudEvent__CloudEventAttributeValue));
             io__cloudevents__v1__cloud_event__cloud_event_attribute_value__init(ce->attributes[i]->value);
             ce->attributes[i]->value->attr_case = IO__CLOUDEVENTS__V1__CLOUD_EVENT__CLOUD_EVENT_ATTRIBUTE_VALUE__ATTR_CE_STRING;
-            if (attr_value) {
+            if(attr_value) {
                 ce->attributes[i]->value->ce_string = strdup(attr_value);
-            }
-            else {
+            } else {
                 ce->attributes[i]->value->ce_string = strdup("");
             }
             break;
@@ -108,9 +107,9 @@ static void ce_attval_set_string(Io__Cloudevents__V1__CloudEvent *ce, const char
     }
 }
 
-static void ce_attval_set_bool(Io__Cloudevents__V1__CloudEvent *ce, const char *attr_name, bool attr_value) {
-    for (size_t i = 0; i < ce->n_attributes; i++) {
-        if (!strcmp(ce->attributes[i]->key, "")) {
+static void ce_attval_set_bool(Io__Cloudevents__V1__CloudEvent* ce, const char* attr_name, bool attr_value) {
+    for(size_t i = 0; i < ce->n_attributes; i++) {
+        if(!strcmp(ce->attributes[i]->key, "")) {
             ce->attributes[i]->key = strdup(attr_name);
             ce->attributes[i]->value = calloc(1, sizeof(Io__Cloudevents__V1__CloudEvent__CloudEventAttributeValue));
             io__cloudevents__v1__cloud_event__cloud_event_attribute_value__init(ce->attributes[i]->value);
@@ -121,9 +120,9 @@ static void ce_attval_set_bool(Io__Cloudevents__V1__CloudEvent *ce, const char *
     }
 }
 
-static void ce_attval_set_int(Io__Cloudevents__V1__CloudEvent *ce, const char *attr_name, int attr_value) {
-    for (size_t i = 0; i < ce->n_attributes; i++) {
-        if (!strcmp(ce->attributes[i]->key, "")) {
+static void ce_attval_set_int(Io__Cloudevents__V1__CloudEvent* ce, const char* attr_name, int attr_value) {
+    for(size_t i = 0; i < ce->n_attributes; i++) {
+        if(!strcmp(ce->attributes[i]->key, "")) {
             ce->attributes[i]->key = strdup(attr_name);
             ce->attributes[i]->value = calloc(1, sizeof(Io__Cloudevents__V1__CloudEvent__CloudEventAttributeValue));
             io__cloudevents__v1__cloud_event__cloud_event_attribute_value__init(ce->attributes[i]->value);
@@ -134,9 +133,9 @@ static void ce_attval_set_int(Io__Cloudevents__V1__CloudEvent *ce, const char *a
     }
 }
 
-static void ce_attval_set_timestamp(Io__Cloudevents__V1__CloudEvent *ce, const char *attr_name, Prplprobe__Internal__V1__Timestamp *attr_value) {
-    for (size_t i = 0; i < ce->n_attributes; i++) {
-        if (!strcmp(ce->attributes[i]->key, "")) {
+static void ce_attval_set_timestamp(Io__Cloudevents__V1__CloudEvent* ce, const char* attr_name, Prplprobe__Internal__V1__Timestamp* attr_value) {
+    for(size_t i = 0; i < ce->n_attributes; i++) {
+        if(!strcmp(ce->attributes[i]->key, "")) {
             ce->attributes[i]->key = strdup(attr_name);
             ce->attributes[i]->value = calloc(1, sizeof(Io__Cloudevents__V1__CloudEvent__CloudEventAttributeValue));
             io__cloudevents__v1__cloud_event__cloud_event_attribute_value__init(ce->attributes[i]->value);
@@ -152,31 +151,31 @@ static void ce_attval_set_timestamp(Io__Cloudevents__V1__CloudEvent *ce, const c
 }
 
 
-void add_event_to_batch(Io__Cloudevents__V1__CloudEventBatch *ce_batch, Prplprobe__Internal__V1__Event event) {
+void add_event_to_batch(Io__Cloudevents__V1__CloudEventBatch* ce_batch, Prplprobe__Internal__V1__Event event) {
 
     // new cloud event and copy event
-    Io__Cloudevents__V1__CloudEvent *ce = calloc(1, sizeof(Io__Cloudevents__V1__CloudEvent));
+    Io__Cloudevents__V1__CloudEvent* ce = calloc(1, sizeof(Io__Cloudevents__V1__CloudEvent));
     io__cloudevents__v1__cloud_event__init(ce);
 
     ce->id = strdup("1234-1234-1234");
     ce->spec_version = strdup("1.0");
-    char *type = NULL;
-    if (asprintf(&type, "%s.%s", event.kpiname, event.kpitype) < 0) {
+    char* type = NULL;
+    if(asprintf(&type, "%s.%s", event.kpiname, event.kpitype) < 0) {
         SAH_TRACEZ_ERROR(ME, "No memory available");
     }
     ce->type = type;
     ce->source = strdup(event.kpiname);
 
     ce->n_attributes = 17;
-    ce->attributes = calloc(ce->n_attributes, sizeof(Io__Cloudevents__V1__CloudEvent__AttributesEntry *));
-    for (size_t i = 0; i < ce->n_attributes; i++) {
+    ce->attributes = calloc(ce->n_attributes, sizeof(Io__Cloudevents__V1__CloudEvent__AttributesEntry*));
+    for(size_t i = 0; i < ce->n_attributes; i++) {
         ce->attributes[i] = calloc(1, sizeof(Io__Cloudevents__V1__CloudEvent__AttributesEntry));
         io__cloudevents__v1__cloud_event__attributes_entry__init(ce->attributes[i]);
     }
 
     ce_attval_set_timestamp(ce, "time", event.timestamp);
-    char *dataschema = NULL;
-    if (asprintf(&dataschema, "urn:probe:%s_%s", event.kpiname, event.kpitype) < 0) {
+    char* dataschema = NULL;
+    if(asprintf(&dataschema, "urn:probe:%s_%s", event.kpiname, event.kpitype) < 0) {
         SAH_TRACEZ_ERROR(ME, "No memory available");
     }
     toLower(dataschema);
@@ -207,37 +206,36 @@ void add_event_to_batch(Io__Cloudevents__V1__CloudEventBatch *ce_batch, Prplprob
     memcpy(ce->proto_data->value.data, event.event_data->value.data, event.event_data->value.len);
 
     // Add ce to the ce batch
-    for (size_t i = 0; i < ce_batch->n_events; i++) {
-        if (ce_batch->events[i] == NULL) {
+    for(size_t i = 0; i < ce_batch->n_events; i++) {
+        if(ce_batch->events[i] == NULL) {
             ce_batch->events[i] = ce;
             break;
         }
     }
 }
 
-void init_ce_batch(Io__Cloudevents__V1__CloudEventBatch *ce_batch, size_t size) {
+void init_ce_batch(Io__Cloudevents__V1__CloudEventBatch* ce_batch, size_t size) {
     ce_batch->n_events = size;
-    ce_batch->events = (Io__Cloudevents__V1__CloudEvent **) calloc(size, sizeof(Io__Cloudevents__V1__CloudEvent *));
-    for (size_t i = 0; i < size; i++) {
+    ce_batch->events = (Io__Cloudevents__V1__CloudEvent**) calloc(size, sizeof(Io__Cloudevents__V1__CloudEvent*));
+    for(size_t i = 0; i < size; i++) {
         ce_batch->events[i] = NULL;
         // ce_batch->events[i] = calloc(1, sizeof(Io__Cloudevents__V1__CloudEvent));
         // io__cloudevents__v1__cloud_event__init(ce_batch->events[i]);
     }
 }
 
-void del_ce_batch(Io__Cloudevents__V1__CloudEventBatch *ce_batch) {
-    for (size_t i = 0; i < ce_batch->n_events; i++) {
-        if (strcmp(ce_batch->events[i]->id, "")) {
+void del_ce_batch(Io__Cloudevents__V1__CloudEventBatch* ce_batch) {
+    for(size_t i = 0; i < ce_batch->n_events; i++) {
+        if(strcmp(ce_batch->events[i]->id, "")) {
             free(ce_batch->events[i]->id);
             free(ce_batch->events[i]->spec_version);
             free(ce_batch->events[i]->type);
             free(ce_batch->events[i]->source);
-            for (size_t j = 0; j < ce_batch->events[i]->n_attributes; j++) {
+            for(size_t j = 0; j < ce_batch->events[i]->n_attributes; j++) {
                 free(ce_batch->events[i]->attributes[j]->key);
-                if (ce_batch->events[i]->attributes[j]->value->attr_case == IO__CLOUDEVENTS__V1__CLOUD_EVENT__CLOUD_EVENT_ATTRIBUTE_VALUE__ATTR_CE_STRING) {
+                if(ce_batch->events[i]->attributes[j]->value->attr_case == IO__CLOUDEVENTS__V1__CLOUD_EVENT__CLOUD_EVENT_ATTRIBUTE_VALUE__ATTR_CE_STRING) {
                     free(ce_batch->events[i]->attributes[j]->value->ce_string);
-                }
-                else if (ce_batch->events[i]->attributes[j]->value->attr_case == IO__CLOUDEVENTS__V1__CLOUD_EVENT__CLOUD_EVENT_ATTRIBUTE_VALUE__ATTR_CE_TIMESTAMP) {
+                } else if(ce_batch->events[i]->attributes[j]->value->attr_case == IO__CLOUDEVENTS__V1__CLOUD_EVENT__CLOUD_EVENT_ATTRIBUTE_VALUE__ATTR_CE_TIMESTAMP) {
                     free(ce_batch->events[i]->attributes[j]->value->ce_timestamp);
                 }
                 free(ce_batch->events[i]->attributes[j]->value);
@@ -254,15 +252,15 @@ void del_ce_batch(Io__Cloudevents__V1__CloudEventBatch *ce_batch) {
 }
 
 /* generate base64 encoded protobuf message from a ce_batch */
-char *gen_message(Io__Cloudevents__V1__CloudEventBatch *ce_batch) {
-    if (ce_batch->n_events == 0) {
+char* gen_message(Io__Cloudevents__V1__CloudEventBatch* ce_batch) {
+    if(ce_batch->n_events == 0) {
         return NULL;
     }
     size_t ce_batch_len = io__cloudevents__v1__cloud_event_batch__get_packed_size(ce_batch);
-    uint8_t *ce_batch_buf = (uint8_t *) malloc(ce_batch_len);
+    uint8_t* ce_batch_buf = (uint8_t*) malloc(ce_batch_len);
     io__cloudevents__v1__cloud_event_batch__pack(ce_batch, ce_batch_buf);
 
-    char *buf_encoded = b64_encode(ce_batch_buf, ce_batch_len);
+    char* buf_encoded = b64_encode(ce_batch_buf, ce_batch_len);
     free(ce_batch_buf);
     return buf_encoded;
 }

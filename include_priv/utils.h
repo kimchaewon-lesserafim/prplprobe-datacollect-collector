@@ -82,11 +82,11 @@ extern "C"
 
 #define UNUSED __attribute__((unused))
 
-char *b64_encode(const unsigned char *in, size_t len);
-const char *get_timezone(void);
-void toLower(char *str);
+char* b64_encode(const unsigned char* in, size_t len);
+const char* get_timezone(void);
+void toLower(char* str);
 //size_t b64_encoded_size(size_t inlen);
-const char *getRadioWifiName(const char *frequencyBand);
+const char* getRadioWifiName(const char* frequencyBand);
 
 #ifdef __cplusplus
 }

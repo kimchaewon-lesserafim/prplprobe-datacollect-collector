@@ -75,24 +75,24 @@ extern "C"
 #define set_event_data(type, event, kpi_v, url) \
     do { \
         uint32_t len = type ## __get_packed_size(&kpi_v); \
-        uint8_t *buf = (uint8_t *) malloc(len); \
+        uint8_t* buf = (uint8_t*) malloc(len); \
         type ## __pack(&kpi_v, buf); \
         event.event_data->type_url = strdup(url); \
         event.event_data->value.len = len; \
         event.event_data->value.data = buf; \
-    } while (0)
+    } while(0)
 
 //void set_e_timestamp(Prplprobe__Internal__V1__Event *event);
-void init_event(Prplprobe__Internal__V1__Event *event, const char *kpiname, const char *kpitype);
-void del_event(Prplprobe__Internal__V1__Event *event);
+void init_event(Prplprobe__Internal__V1__Event* event, const char* kpiname, const char* kpitype);
+void del_event(Prplprobe__Internal__V1__Event* event);
 //void ce_attval_set_string(Io__Cloudevents__V1__CloudEvent *ce, const char *attr_name, const char *attr_value);
 //void ce_attval_set_bool(Io__Cloudevents__V1__CloudEvent *ce, const char *attr_name, bool attr_value);
 //void ce_attval_set_int(Io__Cloudevents__V1__CloudEvent *ce, const char *attr_name, int attr_value);
 //void ce_attval_set_timestamp(Io__Cloudevents__V1__CloudEvent *ce, const char *attr_name, Prplprobe__Internal__V1__Timestamp *attr_value);
-void add_event_to_batch(Io__Cloudevents__V1__CloudEventBatch *ce_batch, Prplprobe__Internal__V1__Event event);
-void init_ce_batch(Io__Cloudevents__V1__CloudEventBatch *ce_batch, size_t size);
-void del_ce_batch(Io__Cloudevents__V1__CloudEventBatch *ce_batch);
-char *gen_message(Io__Cloudevents__V1__CloudEventBatch *ce_batch);
+void add_event_to_batch(Io__Cloudevents__V1__CloudEventBatch* ce_batch, Prplprobe__Internal__V1__Event event);
+void init_ce_batch(Io__Cloudevents__V1__CloudEventBatch* ce_batch, size_t size);
+void del_ce_batch(Io__Cloudevents__V1__CloudEventBatch* ce_batch);
+char* gen_message(Io__Cloudevents__V1__CloudEventBatch* ce_batch);
 
 #ifdef __cplusplus
 }

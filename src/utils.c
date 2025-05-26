@@ -71,7 +71,7 @@ static size_t b64_encoded_size(size_t inlen) {
     size_t ret;
 
     ret = inlen;
-    if (inlen % 3 != 0) {
+    if(inlen % 3 != 0) {
         ret += 3 - (inlen % 3);
     }
     ret /= 3;
@@ -80,14 +80,14 @@ static size_t b64_encoded_size(size_t inlen) {
     return ret;
 }
 
-char *b64_encode(const unsigned char *in, size_t len) {
-    char *out;
+char* b64_encode(const unsigned char* in, size_t len) {
+    char* out;
     size_t elen;
     size_t i;
     size_t j;
     size_t v;
 
-    if ((in == NULL) || (len == 0)) {
+    if((in == NULL) || (len == 0)) {
         return NULL;
     }
 
@@ -95,23 +95,21 @@ char *b64_encode(const unsigned char *in, size_t len) {
     out = malloc(elen + 1);
     out[elen] = '\0';
 
-    for (i = 0, j = 0; i < len; i += 3, j += 4) {
+    for(i = 0, j = 0; i < len; i += 3, j += 4) {
         v = in[i];
         v = i + 1 < len ? v << 8 | in[i + 1] : v << 8;
         v = i + 2 < len ? v << 8 | in[i + 2] : v << 8;
 
         out[j] = b64chars[(v >> 18) & 0x3F];
         out[j + 1] = b64chars[(v >> 12) & 0x3F];
-        if (i + 1 < len) {
+        if(i + 1 < len) {
             out[j + 2] = b64chars[(v >> 6) & 0x3F];
-        }
-        else {
+        } else {
             out[j + 2] = '=';
         }
-        if (i + 2 < len) {
+        if(i + 2 < len) {
             out[j + 3] = b64chars[v & 0x3F];
-        }
-        else {
+        } else {
             out[j + 3] = '=';
         }
     }
@@ -119,39 +117,36 @@ char *b64_encode(const unsigned char *in, size_t len) {
     return out;
 }
 
-const char *get_timezone(void) {
+const char* get_timezone(void) {
     time_t rawtime;
-    const struct tm *ptm;
+    const struct tm* ptm;
     time(&rawtime);
     ptm = localtime(&rawtime);
     SAH_TRACEZ_INFO(ME, "Timezone is: %s", ptm->tm_zone);
     return ptm->tm_zone;
 }
 
-void toLower(char *str) {
-    for (size_t i = 0; i < strlen(str); i++) {
+void toLower(char* str) {
+    for(size_t i = 0; i < strlen(str); i++) {
         char c = str[i];
         str[i] = tolower(c);
     }
 }
 
-const char *getRadioWifiName(const char *frequencyBand) {
-    if (!frequencyBand || !*frequencyBand) {
+const char* getRadioWifiName(const char* frequencyBand) {
+    if(!frequencyBand || !*frequencyBand) {
         SAH_TRACE_ERROR("Frequency is NULL");
         return NULL;
     }
 
-    const char *ret;
-    if (!strcmp(frequencyBand, "2.4GHz") || !strcmp(frequencyBand, "rad2g0")) {
+    const char* ret;
+    if(!strcmp(frequencyBand, "2.4GHz") || !strcmp(frequencyBand, "rad2g0")) {
         ret = "wifi0";
-    }
-    else if (!strcmp(frequencyBand, "5GHz") || !strcmp(frequencyBand, "rad5g0")) {
+    } else if(!strcmp(frequencyBand, "5GHz") || !strcmp(frequencyBand, "rad5g0")) {
         ret = "wifi1";
-    }
-    else if (!strcmp(frequencyBand, "6GHz") || !strcmp(frequencyBand, "rad6g0")) {
+    } else if(!strcmp(frequencyBand, "6GHz") || !strcmp(frequencyBand, "rad6g0")) {
         ret = "wifi2";
-    }
-    else {
+    } else {
         ret = "Undefined";
     }
 

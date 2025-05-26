@@ -64,7 +64,7 @@
 
 #define ME "wifi"
 
-static void send_StationStats(amxc_var_t *data) {
+static void send_StationStats(amxc_var_t* data) {
     SAH_TRACEZ_INFO(ME, "Sending wifi StationStats data");
     // ---------------- format data
     // KPI to recover
@@ -72,22 +72,22 @@ static void send_StationStats(amxc_var_t *data) {
 
     // add KPI to protobuf data type
     kpi.active = GET_BOOL(data, "active");
-    kpi.interface = (char *) GET_CHAR(data, "interface");
-    kpi.agginterface = (char *) GET_CHAR(data, "agginterface");
-    kpi.flag = (char *) GET_CHAR(data, "flag");
-    kpi.vapmode = (char *) GET_CHAR(data, "vapmode");
-    kpi.hotspottype = (char *) GET_CHAR(data, "hotspottype");
-    kpi.macaddress = (char *) GET_CHAR(data, "macaddress");
+    kpi.interface = (char*) GET_CHAR(data, "interface");
+    kpi.agginterface = (char*) GET_CHAR(data, "agginterface");
+    kpi.flag = (char*) GET_CHAR(data, "flag");
+    kpi.vapmode = (char*) GET_CHAR(data, "vapmode");
+    kpi.hotspottype = (char*) GET_CHAR(data, "hotspottype");
+    kpi.macaddress = (char*) GET_CHAR(data, "macaddress");
     kpi.authenticationstate = GET_INT32(data, "authenticationstate");
     kpi.devicepriority = GET_INT32(data, "devicepriority");
-    kpi.devicetype = (char *) GET_CHAR(data, "devicetype");
+    kpi.devicetype = (char*) GET_CHAR(data, "devicetype");
     kpi.downlinkis40mhz = GET_UINT32(data, "downlinkis40mhz");
     kpi.downlinkmcs = GET_UINT32(data, "downlinkmcs");
     kpi.downlinkshortguard = GET_UINT32(data, "downlinkshortguard");
     kpi.inactive = GET_UINT64(data, "inactive");
     kpi.lastdatadownlinkrate = GET_UINT32(data, "lastdatadownlinkrate");
     kpi.lastdatauplinkrate = GET_UINT32(data, "lastdatauplinkrate");
-    kpi.mode = (char *) GET_CHAR(data, "mode");
+    kpi.mode = (char*) GET_CHAR(data, "mode");
     kpi.noise = GET_INT32(data, "noise");
 
     kpi.rxretrans = GET_UINT64(data, "rxretrans");
@@ -101,7 +101,7 @@ static void send_StationStats(amxc_var_t *data) {
     kpi.uplinkis40mhz = GET_UINT32(data, "uplinkis40mhz");
     kpi.uplinkmcs = GET_UINT32(data, "uplinkmcs");
     kpi.uplinkshortguard = GET_UINT32(data, "uplinkshortguard");
-    kpi.maxbandwidthsupported = (char *) GET_CHAR(data, "maxbandwidthsupported");
+    kpi.maxbandwidthsupported = (char*) GET_CHAR(data, "maxbandwidthsupported");
     kpi.maxdownlinkratereached = GET_UINT32(data, "maxdownlinkratereached");
     kpi.maxdownlinkratesupported = GET_UINT32(data, "maxdownlinkratesupported");
     kpi.maxrxspatialstreamssupported = GET_UINT32(data, "maxrxspatialstreamssupported");
@@ -109,8 +109,8 @@ static void send_StationStats(amxc_var_t *data) {
     kpi.maxsignalstrength = GET_INT32(data, "maxsignalstrength");
     kpi.averagesignalstrength = GET_INT32(data, "averagesignalstrength");
 
-    amxc_llist_t *csv_list = amxc_var_dyncast(amxc_llist_t, GET_ARG(data, "signalstrengthbychain"));
-    kpi.signalstrengthbychain = (double *) calloc(amxc_llist_size(csv_list), sizeof(double));
+    amxc_llist_t* csv_list = amxc_var_dyncast(amxc_llist_t, GET_ARG(data, "signalstrengthbychain"));
+    kpi.signalstrengthbychain = (double*) calloc(amxc_llist_size(csv_list), sizeof(double));
     kpi.n_signalstrengthbychain = 0;
 
     amxc_llist_for_each(it, csv_list) {
@@ -119,8 +119,8 @@ static void send_StationStats(amxc_var_t *data) {
     amxc_llist_delete(&csv_list, variant_list_it_free);
 
     // ---------------- encapsulate and send ----------------
-    const char *kpi_name = "Wifi";
-    const char *kpi_type = "StationStats";
+    const char* kpi_name = "Wifi";
+    const char* kpi_type = "StationStats";
     char kpi_url[100];
     snprintf(kpi_url, sizeof(kpi_url), "%s%s", TYPE_URL, kpi_type);
 
@@ -141,8 +141,8 @@ static void send_StationStats(amxc_var_t *data) {
     add_event_to_batch(&ce_batch, e_probe);
 
     // generate and send the event (base64 encoded serialized protobuf message)
-    char *b64_msg = gen_message(&ce_batch);
-    if (b64_msg) {
+    char* b64_msg = gen_message(&ce_batch);
+    if(b64_msg) {
         dc_logEvent(b64_msg, strlen(b64_msg) + 1, kpi_name);
         free(b64_msg);
     }
@@ -156,8 +156,8 @@ static void send_StationStats(amxc_var_t *data) {
 }
 
 void wifi_StationStats(amxp_timer_t* timer UNUSED, void* priv UNUSED) {
-    amxb_bus_ctx_t *bus_ctx = get_bus_ctx();
-    if (!bus_ctx) {
+    amxb_bus_ctx_t* bus_ctx = get_bus_ctx();
+    if(!bus_ctx) {
         SAH_TRACEZ_ERROR(ME, "Cannot retrieve bus ctx");
         return;
     }
@@ -167,32 +167,32 @@ void wifi_StationStats(amxp_timer_t* timer UNUSED, void* priv UNUSED) {
     amxc_var_t ret_instances;
     amxc_var_init(&ret_instances);
     retval = amxb_call(bus_ctx, "WiFi.AccessPoint.", "_get_instances", NULL, &ret_instances, 5);
-    if (retval != amxd_status_ok) {
+    if(retval != amxd_status_ok) {
         SAH_TRACEZ_ERROR(ME, "Failed to get %s , Return status = %d", "WiFi.AccessPoint.", retval);
     }
 
     amxc_var_for_each(it_var, amxc_var_get_path(&ret_instances, "0", AMXC_VAR_FLAG_DEFAULT)) {
-        const char *radio_key = amxc_var_key(it_var);
+        const char* radio_key = amxc_var_key(it_var);
 
         char path[128];
         amxc_var_t ret;
         amxc_var_init(&ret);
         snprintf(path, sizeof(path), "%sRadioReference", radio_key);
         retval = amxb_get(bus_ctx, path, 0, &ret, 5);
-        if (retval != amxd_status_ok) {
+        if(retval != amxd_status_ok) {
             SAH_TRACEZ_ERROR(ME, "Failed to get %s , Return status = %d", path, retval);
         }
         snprintf(path, sizeof(path), "%s.OperatingFrequencyBand", GETP_CHAR(&ret, "0.0.RadioReference"));
         retval = amxb_get(bus_ctx, path, 0, &ret, 5);
-        if (retval != amxd_status_ok) {
+        if(retval != amxd_status_ok) {
             SAH_TRACEZ_ERROR(ME, "Failed to get %s , Return status = %d", path, retval);
         }
-        const char *interface = getRadioWifiName(GETP_CHAR(&ret, "0.0.OperatingFrequencyBand"));
+        const char* interface = getRadioWifiName(GETP_CHAR(&ret, "0.0.OperatingFrequencyBand"));
 
         amxc_var_t ret_instances_get;
         amxc_var_init(&ret_instances_get);
         retval = amxb_call(bus_ctx, radio_key, "getStationStats", NULL, &ret_instances_get, 5);
-        if (retval != amxd_status_ok) {
+        if(retval != amxd_status_ok) {
             SAH_TRACEZ_ERROR(ME, "Failed to get %s getStationStats, Return status = %d", radio_key, retval);
         }
 
