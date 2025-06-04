@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.3.1 - 2025-06-04(07:29:15 +0000)
+
+### Other
+
+- - [Prpl] - Add DeviceInfo collector
+
 ## Release v1.3.0 - 2025-05-27(08:54:09 +0000)
 
 ### Other
