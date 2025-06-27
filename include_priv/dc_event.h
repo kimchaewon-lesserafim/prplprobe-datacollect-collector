@@ -60,8 +60,8 @@
 **
 ****************************************************************************/
 
-#ifndef _EVENT_H
-#define _EVENT_H
+#ifndef _DC_EVENT_H
+#define _DC_EVENT_H
 
 #ifdef __cplusplus
 extern "C"
@@ -69,24 +69,39 @@ extern "C"
 #endif
 
 #include <unistd.h>
-#include <debug/sahtrace.h>
 #include <amxc/amxc.h>
-#include <amxc/amxc_llist.h>
 #include <amxp/amxp.h>
-
 
 typedef struct {
     amxp_timer_t* timer;
     amxc_llist_it_t it;
 } event_t;
 
+/* Used for batch events */
+typedef struct {
+    amxc_var_t kpi_var;
+    amxc_llist_it_t it;
+} b_event_t;
 
 void init_event_list(void);
 void del_event_list(void);
+
+void init_batch_event_list(amxc_llist_t* batch_event_list);
+void del_batch_event_list(amxc_llist_t* batch_event_list);
+#define INIT_APPEND_EVENT(batch_ev_lst, ev) \
+    ev = (b_event_t*) calloc(1, sizeof(b_event_t)); \
+    amxc_var_init(&ev->kpi_var); \
+    amxc_var_set_type(&ev->kpi_var, AMXC_VAR_ID_HTABLE); \
+    amxc_llist_it_init(&ev->it); \
+    amxc_llist_append(batch_ev_lst, &ev->it); \
+
 void init_periodic_event(uint32_t interval, amxp_timer_cb_t cb, void* priv);
+
+void send_event(const char* coll_name, const char* event_name, amxc_var_t* event_kpi, char* protobuf_msg);
+void send_batch_event(const char* coll_name, const char* event_name, amxc_llist_t* event_lst, char* proto_msg);
 
 #ifdef __cplusplus
 }
 #endif
 
-#endif  /* _EVENT_H */
+#endif  /* _DC_EVENT_H */

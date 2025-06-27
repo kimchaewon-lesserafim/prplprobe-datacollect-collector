@@ -77,13 +77,22 @@ extern "C"
 #include <sys/time.h>
 #include <ctype.h>
 #include <time.h>
-
 #include <debug/sahtrace.h>
 
 #define UNUSED __attribute__((unused))
 
+#define INIT_VAR_ID_HTABLE(var_name) \
+    amxc_var_t var_name; \
+    amxc_var_init(&var_name); \
+    amxc_var_set_type(&var_name, AMXC_VAR_ID_HTABLE);
+
+#define CLEAN_VAR_ID_HTABLE(var_name) \
+    amxc_var_clean(&var_name);
+
 char* b64_encode(const unsigned char* in, size_t len);
 const char* get_timezone(void);
+char* get_timestamp(void);
+void set_timestamp(void);
 void toLower(char* str);
 //size_t b64_encoded_size(size_t inlen);
 const char* getRadioWifiName(const char* frequencyBand);

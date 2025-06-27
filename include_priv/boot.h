@@ -60,27 +60,12 @@
 **
 ****************************************************************************/
 
-
 #ifndef _BOOT_H
 #define _BOOT_H
 
-#include <stdio.h>
-#include <stdlib.h>
-#include <unistd.h>
-#include <string.h>
-#include <sys/sysinfo.h>
-#include <sys/time.h>
-#include <ctype.h>
+#include <amxc/amxc.h>
+#include <amxp/amxp.h>
 
-#include <debug/sahtrace.h>
-#include <datacollect/datacollect.h>
-#include <boot_uptime.pb-c.h>
-
-#include <cloudevent.h>
-#include <deviceinfo.h>
-#include <collectors.h>
-#include <utils.h>
-
-void boot_UpTime(amxp_timer_t* timer UNUSED, void* priv UNUSED);
+void boot_UpTime_event_cb(amxp_timer_t* timer UNUSED, void* priv UNUSED);
 
 #endif  /* _BOOT_H */

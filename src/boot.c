@@ -60,13 +60,38 @@
 **
 ****************************************************************************/
 
-#include <boot.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <unistd.h>
+#include <string.h>
+#include <sys/sysinfo.h>
+#include <sys/time.h>
+#include <ctype.h>
+#include <debug/sahtrace.h>
+#include <components.h>
+
+#include <boot_uptime.pb-c.h>
+#include "cloudevent.h"
+#include "dc_event.h"
+#include "boot.h"
 
 #define ME "boot"
-
 #define TYPE_URL_BOOT_UPTIME "type.googleapis.com/kpi.boot.v1.BootUpTime"
 
-void boot_UpTime(amxp_timer_t* timer UNUSED, void* priv UNUSED) {
+
+static void get_boot_Uptime(amxc_var_t* kpi_var) {
+    struct sysinfo s_info;
+    int error = sysinfo(&s_info);
+    if(error != 0) {
+        SAH_TRACEZ_ERROR(ME, "code error sysinfo: %d", error);
+    }
+
+    SAH_TRACEZ_INFO(ME, "Up time read: %ld", s_info.uptime);
+    amxc_var_add_key(uint64_t, kpi_var, "TimeUp", s_info.uptime);
+}
+
+#ifndef CONFIG_SAH_DATACOLLECT_COLLECTOR_USE_LEGACY_DATA_FORMAT
+static char* set_boot_Uptime_protobuf_msg(amxc_var_t* kpi_var) {
     // Init the event
     Prplprobe__Internal__V1__Event e_boot_uptime = PRPLPROBE__INTERNAL__V1__EVENT__INIT;
     init_event(&e_boot_uptime, "Boot", "UpTime");
@@ -74,15 +99,9 @@ void boot_UpTime(amxp_timer_t* timer UNUSED, void* priv UNUSED) {
     // KPI to recover
     Kpi__Boot__V1__BootUpTime kpi = KPI__BOOT__V1__BOOT_UP_TIME__INIT; // Boot UpTime message
 
-    struct sysinfo s_info;
-    int error = sysinfo(&s_info);
-    if(error != 0) {
-        SAH_TRACEZ_ERROR(ME, "code error sysinfo: %d", error);
-    }
-
     // add KPI to protobuf data type
-    kpi.timeup = s_info.uptime;
-    SAH_TRACEZ_INFO(ME, "Up time read: %ld", s_info.uptime);
+    kpi.timeup = GET_UINT64(kpi_var, "TimeUp");
+
     // Macro to set data to any type of event (in this case for boot uptime)
     set_event_data(kpi__boot__v1__boot_up_time, e_boot_uptime, kpi, TYPE_URL_BOOT_UPTIME);
 
@@ -93,14 +112,31 @@ void boot_UpTime(amxp_timer_t* timer UNUSED, void* priv UNUSED) {
     // Add event to ce_batch
     add_event_to_batch(&ce_batch, e_boot_uptime);
 
-    // generate and send the event (base64 encoded serialized protobuf message)
+    // generate base64 encoded serialized protobuf message (Free return pointer)
     char* b64_msg = gen_message(&ce_batch);
-    if(b64_msg) {
-        dc_logEvent(b64_msg, strlen(b64_msg) + 1, "Boot");
-        free(b64_msg);
-    }
 
     // free all resources
-    del_ce_batch(&ce_batch);
     del_event(&e_boot_uptime);
+    del_ce_batch(&ce_batch);
+
+    return b64_msg; // free buffer
+}
+#endif
+
+void boot_UpTime_event_cb(amxp_timer_t* timer UNUSED, void* priv UNUSED) {
+    SAH_TRACEZ_INFO(ME, "Boot UpTime cb");
+    // Initialize var to contain the KPIs
+    INIT_VAR_ID_HTABLE(kpi_var);
+
+    // retrieve KPIs
+    get_boot_Uptime(&kpi_var);
+
+    // Format and send Event
+    char* b64_msg = NULL;
+#ifndef CONFIG_SAH_DATACOLLECT_COLLECTOR_USE_LEGACY_DATA_FORMAT
+    b64_msg = set_boot_Uptime_protobuf_msg(&kpi_var);
+#endif
+    send_event("BOOT", "UpTime", &kpi_var, b64_msg);
+
+    CLEAN_VAR_ID_HTABLE(kpi_var);
 }

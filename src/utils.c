@@ -64,6 +64,9 @@
 
 #define ME "utils"
 
+
+char g_timestamp[256]; // legacy timestamp format, e.g: YYYY-MM-DDTHH:MM:SS.743+02:00
+
 // From: https://nachtimwald.com/2017/11/18/base64-encode-and-decode-in-c/
 const char b64chars[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
 
@@ -124,6 +127,35 @@ const char* get_timezone(void) {
     ptm = localtime(&rawtime);
     SAH_TRACEZ_INFO(ME, "Timezone is: %s", ptm->tm_zone);
     return ptm->tm_zone;
+}
+
+char* get_timestamp(void) {
+    return g_timestamp;
+}
+
+void set_timestamp(void) {
+    // get timestamp of event
+    struct timeval timeval;
+    gettimeofday(&timeval, NULL);
+
+    int ms = (int) (timeval.tv_usec / 1000.0); // Round to nearest milliseconds
+    if(ms >= 1000) {                           // Allow for rounding up to nearest second
+        ms -= 1000;
+        timeval.tv_sec++;
+    }
+    struct tm* timestamp = localtime(&timeval.tv_sec);
+
+    char time_buf[256];
+    char time_zone[128];
+    strftime(time_buf, sizeof(time_buf), "%FT%T", timestamp);
+    snprintf(&time_buf[strlen(time_buf)], sizeof(time_buf) - strlen(time_buf), ".%03d", ms);
+
+    /* get time zone */
+    size_t length = strftime(time_zone, sizeof(time_zone), "%z", timestamp);
+    char min_offset[] = { time_zone[length - 2], time_zone[length - 1], '\0' };
+    sprintf(time_zone + length - 2, ":%s", min_offset);
+    strcat(time_buf, time_zone);
+    strcpy(g_timestamp, time_buf); //update timestamp
 }
 
 void toLower(char* str) {

@@ -128,9 +128,13 @@ int main(int argc, char* argv[]) {
     sahTraceAddZone(500, "dc_lib");
     sahTraceAddZone(500, "amx_client");
     sahTraceAddZone(500, "deviceinfo");
+    sahTraceAddZone(500, "boot");
     sahTraceAddZone(500, "cpu");
     sahTraceAddZone(500, "memory");
     sahTraceAddZone(500, "wifi");
+    sahTraceAddZone(500, "event");
+    sahTraceAddZone(500, "event_format");
+    sahTraceAddZone(500, "legacy");
     sahTraceSetLevel(500);
 
     retval = init_amxrt_client(argc, argv);
@@ -151,13 +155,12 @@ int main(int argc, char* argv[]) {
     device_Info();
 
     // init events
-    init_periodic_event(300, boot_UpTime, NULL);
+    init_periodic_event(300, boot_UpTime_event_cb, NULL);
     init_periodic_event(300, cpu_Top10, NULL);
     init_periodic_event(300, cpu_Global, NULL);
-    init_periodic_event(300, memory_Top10, NULL);
-    init_periodic_event(300, memory_Leak, NULL);
-    init_periodic_event(300, memory_Global, NULL);
-    init_periodic_event(300, memory_Global, NULL);
+    init_periodic_event(300, memory_Top10_event_cb, NULL);
+    init_periodic_event(300, memory_Leak_event_cb, NULL);
+    init_periodic_event(300, memory_Global_event_cb, NULL);
     init_periodic_event(300, wifi_InterfaceStats, (void*) "Radio");
     init_periodic_event(300, wifi_InterfaceStats, (void*) "SSID");
     init_periodic_event(300, wifi_Radio, NULL);

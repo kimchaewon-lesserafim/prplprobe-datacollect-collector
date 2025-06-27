@@ -61,6 +61,7 @@
 ****************************************************************************/
 
 #include <memory.h>
+#include "dc_event.h"
 
 #define PROC_DIR "/proc_host/proc/"
 #define MEMINFO_PATH PROC_DIR "/meminfo"
@@ -99,6 +100,7 @@ static int processesLeakSize = PATH_DEFAULT_SIZE;
 static int usedLeakSize = 0;
 int leakThreshold = 1;
 
+
 struct proc {
     char name[128];
     int32_t pid;
@@ -106,6 +108,78 @@ struct proc {
     int32_t UsedMemory;    // Memory is VMRss specified in KibiBytes
     int32_t OldUsedMemory; // OldUsedMemory is the previous VMRss specified in KibiBytes
 };
+
+#ifndef CONFIG_SAH_DATACOLLECT_COLLECTOR_USE_LEGACY_DATA_FORMAT
+static char* set_mem_Global_protobuf_msg(amxc_var_t* kpi_var) {
+    // init ce_batch (of size 10 for Cpu Top10)
+    Io__Cloudevents__V1__CloudEventBatch ce_batch = IO__CLOUDEVENTS__V1__CLOUD_EVENT_BATCH__INIT;
+    init_ce_batch(&ce_batch, 1);
+
+    Prplprobe__Internal__V1__Event e_mem_global = PRPLPROBE__INTERNAL__V1__EVENT__INIT;
+    init_event(&e_mem_global, "Meminfo", "Global");
+
+    // KPI to recover
+    Kpi__Meminfo__V1__MeminfoGlobal kpi = KPI__MEMINFO__V1__MEMINFO_GLOBAL__INIT;
+    kpi.memtotal = GET_UINT32(kpi_var, "MemTotal");
+    kpi.memfree = GET_UINT32(kpi_var, "MemFree");
+    kpi.buffers = GET_UINT32(kpi_var, "Buffers");
+    kpi.cached = GET_UINT32(kpi_var, "Cached");
+    kpi.memavailable = GET_UINT32(kpi_var, "MemAvailable");
+
+    // Macro to set data to any type of event
+    set_event_data(kpi__meminfo__v1__meminfo_global, e_mem_global, kpi, TYPE_URL_MEM_GLOBAL);
+    // Add event to ce_batch
+    add_event_to_batch(&ce_batch, e_mem_global);
+
+    // generate and send the event (base64 encoded serialized protobuf message)
+    char* b64_msg = gen_message(&ce_batch);
+
+    // free all resources
+    del_event(&e_mem_global);
+    del_ce_batch(&ce_batch);
+
+    return b64_msg; // free buffer
+}
+
+static char* set_mem_Top10_protobuf_msg(amxc_llist_t* top10_event_list) {
+    // init ce_batch (of size 10 for Cpu Top10)
+    Io__Cloudevents__V1__CloudEventBatch ce_batch = IO__CLOUDEVENTS__V1__CLOUD_EVENT_BATCH__INIT;
+    init_ce_batch(&ce_batch, amxc_llist_size(top10_event_list));
+
+    b_event_t* ev = NULL;
+    amxc_llist_iterate(llit, top10_event_list) {
+        ev = amxc_llist_it_get_data(llit, b_event_t, it);
+
+        Prplprobe__Internal__V1__Event e_mem_top10 = PRPLPROBE__INTERNAL__V1__EVENT__INIT;
+        init_event(&e_mem_top10, "Meminfopp", "Top10");
+
+        // KPI to recover
+        Kpi__Meminfopp__V1__MeminfoppTop10 kpi = KPI__MEMINFOPP__V1__MEMINFOPP_TOP10__INIT;
+
+        kpi.rank = GET_UINT32(&ev->kpi_var, "Rank");
+        kpi.name = (char*) GET_CHAR(&ev->kpi_var, "Name");
+        kpi.pid = GET_UINT32(&ev->kpi_var, "Pid");
+        kpi.usedmemory = GET_UINT32(&ev->kpi_var, "UsedMemory");
+        kpi.memory = GET_UINT32(&ev->kpi_var, "Memory");
+
+        // Macro to set data to any type of event
+        set_event_data(kpi__meminfopp__v1__meminfopp_top10, e_mem_top10, kpi, TYPE_URL_MEM_TOP10);
+        // Add event to ce_batch
+        add_event_to_batch(&ce_batch, e_mem_top10);
+
+        del_event(&e_mem_top10);
+    }
+
+    // generate and send the event (base64 encoded serialized protobuf message)
+    char* b64_msg = gen_message(&ce_batch);
+
+    // free all resources
+    del_ce_batch(&ce_batch);
+
+    return b64_msg; // free msg
+}
+#endif
+
 
 /* Common functions */
 
@@ -314,7 +388,7 @@ static struct proc** check_all_processes(struct proc** processes, int* p_used_si
 
 /* Leak */
 
-void memory_Leak(amxp_timer_t* timer UNUSED, void* priv UNUSED) {
+void memory_Leak_event_cb(amxp_timer_t* timer UNUSED, void* priv UNUSED) {
     clean_processes(processesLeak, &usedLeakSize);
 
     struct proc** tmp = check_all_processes(processesLeak, &usedLeakSize, &processesLeakSize);
@@ -376,10 +450,10 @@ void memory_Leak(amxp_timer_t* timer UNUSED, void* priv UNUSED) {
 
 /* Top10 */
 
-void memory_Top10(amxp_timer_t* timer UNUSED, void* priv UNUSED) {
+static void get_mem_Top10(amxc_llist_t* top10_event_list) {
+    int topnb = 10;
     struct proc** processesTop10 = NULL;
     int processesTop10Size = PATH_DEFAULT_SIZE;
-    int topnb = 10;
 
     processesTop10 = (struct proc**) malloc(sizeof(struct proc*) * PATH_DEFAULT_SIZE);
     if(!processesTop10) {
@@ -412,45 +486,19 @@ void memory_Top10(amxp_timer_t* timer UNUSED, void* priv UNUSED) {
         topnb = usedTop10Size;
     }
 
-    // init ce_batch (of size 10 for Cpu Top10)
-    Io__Cloudevents__V1__CloudEventBatch ce_batch = IO__CLOUDEVENTS__V1__CLOUD_EVENT_BATCH__INIT;
-    init_ce_batch(&ce_batch, topnb);
-
     for(int i = 0; i < topnb; i++) {
         if(processesTop10[i] == NULL) {
             continue;
         }
 
-        Prplprobe__Internal__V1__Event e_mem_top10 = PRPLPROBE__INTERNAL__V1__EVENT__INIT;
-        init_event(&e_mem_top10, "Meminfopp", "Top10");
-
-        // KPI to recover
-        Kpi__Meminfopp__V1__MeminfoppTop10 kpi = KPI__MEMINFOPP__V1__MEMINFOPP_TOP10__INIT;
-
-        kpi.rank = i + 1;
-        kpi.name = strdup(processesTop10[i]->name);
-        kpi.pid = processesTop10[i]->pid;
-        kpi.usedmemory = processesTop10[i]->UsedMemory;
-        kpi.memory = processesTop10[i]->Currentram;
-
-        // Macro to set data to any type of event
-        set_event_data(kpi__meminfopp__v1__meminfopp_top10, e_mem_top10, kpi, TYPE_URL_MEM_TOP10);
-        // Add event to ce_batch
-        add_event_to_batch(&ce_batch, e_mem_top10);
-
-        del_event(&e_mem_top10);
-        free(kpi.name);
+        b_event_t* ev = NULL;
+        INIT_APPEND_EVENT(top10_event_list, ev);
+        amxc_var_add_key(uint32_t, &ev->kpi_var, "Rank", i + 1);
+        amxc_var_add_key(cstring_t, &ev->kpi_var, "Name", processesTop10[i]->name);
+        amxc_var_add_key(uint32_t, &ev->kpi_var, "Pid", processesTop10[i]->pid);
+        amxc_var_add_key(uint32_t, &ev->kpi_var, "UsedMemory", processesTop10[i]->UsedMemory);
+        amxc_var_add_key(uint32_t, &ev->kpi_var, "Memory", processesTop10[i]->Currentram);
     }
-
-    // generate and send the event (base64 encoded serialized protobuf message)
-    char* b64_msg = gen_message(&ce_batch);
-    if(b64_msg) {
-        dc_logEvent(b64_msg, strlen(b64_msg) + 1, "MEMINFOPP");
-        free(b64_msg);
-    }
-
-    // free all resources
-    del_ce_batch(&ce_batch);
 
 cleanup:
     if(processesTop10) {
@@ -463,11 +511,32 @@ cleanup:
     }
 }
 
+void memory_Top10_event_cb(amxp_timer_t* timer UNUSED, void* priv UNUSED) {
+    SAH_TRACEZ_INFO(ME, "Memory Top10 cb");
+
+    // Initialize batch event list
+    amxc_llist_t top10_event_list;
+    init_batch_event_list(&top10_event_list);
+
+    // retrieve KPIs
+    get_mem_Top10(&top10_event_list);
+
+    // Format and send Event
+    char* b64_msg = NULL;
+#ifndef CONFIG_SAH_DATACOLLECT_COLLECTOR_USE_LEGACY_DATA_FORMAT
+    b64_msg = set_mem_Top10_protobuf_msg(&top10_event_list);
+#endif
+    send_batch_event("MEMINFOPP", "Top10", &top10_event_list, b64_msg);
+
+    // delete batch event list
+    del_batch_event_list(&top10_event_list);
+}
+
 /* END */
 
 /* Global */
 
-void memory_Global(amxp_timer_t* timer UNUSED, void* priv UNUSED) {
+static void get_mem_Global(amxc_var_t* kpi_var) {
     FILE* fileSource = fopen(MEMINFO_PATH, "r");
 
     if(!fileSource) {
@@ -493,41 +562,32 @@ void memory_Global(amxp_timer_t* timer UNUSED, void* priv UNUSED) {
     }
     fclose(fileSource);
 
-    // init ce_batch (of size 10 for Cpu Top10)
-    Io__Cloudevents__V1__CloudEventBatch ce_batch = IO__CLOUDEVENTS__V1__CLOUD_EVENT_BATCH__INIT;
-    init_ce_batch(&ce_batch, 1);
+    amxc_var_add_key(uint64_t, kpi_var, "MemTotal", MemTotal);
+    amxc_var_add_key(uint64_t, kpi_var, "MemFree", MemFree);
+    amxc_var_add_key(uint64_t, kpi_var, "MemAvailable", MemAvailable);
+    amxc_var_add_key(uint64_t, kpi_var, "Buffers", Buffers);
+    amxc_var_add_key(uint64_t, kpi_var, "Cached", Cached);
+}
 
-    Prplprobe__Internal__V1__Event e_mem_global = PRPLPROBE__INTERNAL__V1__EVENT__INIT;
-    init_event(&e_mem_global, "Meminfo", "Global");
+void memory_Global_event_cb(amxp_timer_t* timer UNUSED, void* priv UNUSED) {
+    SAH_TRACEZ_INFO(ME, "Memory Global cb");
+    // Initialize var to contain the KPIs
+    INIT_VAR_ID_HTABLE(kpi_var);
 
-    // KPI to recover
-    Kpi__Meminfo__V1__MeminfoGlobal kpi = KPI__MEMINFO__V1__MEMINFO_GLOBAL__INIT;
-    kpi.memtotal = MemTotal;
-    kpi.memfree = MemFree;
-    kpi.buffers = Buffers;
-    kpi.cached = Cached;
-    kpi.memavailable = MemAvailable;
+    // retrieve KPIs
+    get_mem_Global(&kpi_var);
 
-    // Macro to set data to any type of event
-    set_event_data(kpi__meminfo__v1__meminfo_global, e_mem_global, kpi, TYPE_URL_MEM_GLOBAL);
-    // Add event to ce_batch
-    add_event_to_batch(&ce_batch, e_mem_global);
+    // Format and send Event
+    char* b64_msg = NULL;
+#ifndef CONFIG_SAH_DATACOLLECT_COLLECTOR_USE_LEGACY_DATA_FORMAT
+    b64_msg = set_mem_Global_protobuf_msg(&kpi_var);
+#endif
+    send_event("MEMINFO", "Global", &kpi_var, b64_msg);
 
-    del_event(&e_mem_global);
-
-    // generate and send the event (base64 encoded serialized protobuf message)
-    char* b64_msg = gen_message(&ce_batch);
-    if(b64_msg) {
-        dc_logEvent(b64_msg, strlen(b64_msg) + 1, "MEMINFO");
-        free(b64_msg);
-    }
-
-    // free all resources
-    del_ce_batch(&ce_batch);
+    CLEAN_VAR_ID_HTABLE(kpi_var);
 }
 
 /* END */
-
 
 void memory_cleanup(void) {
     SAH_TRACEZ_INFO(ME, "Collector stopped.");

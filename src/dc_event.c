@@ -60,7 +60,14 @@
 **
 ****************************************************************************/
 
-#include <dc_event.h>
+#include <debug/sahtrace.h>
+#include <string.h>
+#include <datacollect/datacollect.h>
+#include <components.h>
+
+#include "event_legacy.h"
+#include "dc_event.h"
+#include "utils.h"
 
 #define ME "event"
 
@@ -82,13 +89,35 @@ static void delete_event(amxc_llist_it_t* it) {
         return;
     }
     if(item->timer) {
-        free(item->timer);
+        amxp_timer_delete(&item->timer);
     }
     free(item);
 }
 
 void del_event_list(void) {
     amxc_llist_clean(&event_list, delete_event);
+}
+
+static void delete_event_from_batch(amxc_llist_it_t* it) {
+    if(!it) {
+        SAH_TRACEZ_ERROR(ME, "List element is NULL");
+        return;
+    }
+    b_event_t* item = amxc_llist_it_get_data(it, b_event_t, it);
+    if(!item) {
+        SAH_TRACEZ_ERROR(ME, "List item is NULL");
+        return;
+    }
+    CLEAN_VAR_ID_HTABLE(item->kpi_var);
+    free(item);
+}
+
+void init_batch_event_list(amxc_llist_t* batch_event_list) {
+    amxc_llist_init(batch_event_list);
+}
+
+void del_batch_event_list(amxc_llist_t* batch_event_list) {
+    amxc_llist_clean(batch_event_list, delete_event_from_batch);
 }
 
 void init_periodic_event(uint32_t interval, amxp_timer_cb_t cb, void* priv) {
@@ -99,4 +128,45 @@ void init_periodic_event(uint32_t interval, amxp_timer_cb_t cb, void* priv) {
     amxp_timer_set_interval(ev->timer, interval * 1000);
     amxp_timer_start(ev->timer, 0);
     amxc_llist_append(&event_list, &ev->it);
+}
+
+void send_event(const char* coll_name, const char* event_name, amxc_var_t* event_kpi, char* proto_msg) {
+    set_timestamp();
+#ifdef CONFIG_SAH_DATACOLLECT_COLLECTOR_USE_LEGACY_DATA_FORMAT
+    (void) proto_msg;
+    char* msg = format_legacy_event(coll_name, event_name, event_kpi);
+    dc_writeMessageData(msg, strlen(msg) + 1, coll_name);
+    char* mqtt_msg = mqtt_format_legacy_event(event_name, event_kpi);
+    SAH_TRACEZ_INFO(ME, "Size = %d: %s", strlen(mqtt_msg), mqtt_msg);
+
+    dc_sendMessageData(mqtt_msg, strlen(mqtt_msg) + 1, coll_name);
+    if(mqtt_msg) {  // free mqtt event buffer
+        free(mqtt_msg);
+    }
+#else
+    (void) event_name;
+    (void) event_kpi;
+    char* msg = proto_msg;
+    dc_logEvent(msg, strlen(msg) + 1, coll_name);
+#endif
+    if(msg) {  // free base64 msg or legacy event
+        free(msg);
+    }
+}
+
+// used for an event that generated multiple events, e.g.: Memory Top10
+void send_batch_event(const char* coll_name, const char* event_name, amxc_llist_t* event_lst, char* proto_msg) {
+#ifdef CONFIG_SAH_DATACOLLECT_COLLECTOR_USE_LEGACY_DATA_FORMAT
+    (void) proto_msg;
+
+    b_event_t* ev = NULL;
+    amxc_llist_iterate(llit, event_lst) {
+        ev = amxc_llist_it_get_data(llit, b_event_t, it);
+        send_event(coll_name, event_name, &ev->kpi_var, NULL);
+    }
+#else
+    (void) event_name;
+    (void) event_lst;
+    send_event(coll_name, NULL, NULL, proto_msg);
+#endif
 }

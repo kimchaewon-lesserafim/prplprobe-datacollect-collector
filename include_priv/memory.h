@@ -81,8 +81,8 @@
 
 void memory_cleanup(void);
 void memory_init(void);
-void memory_Top10(amxp_timer_t* timer UNUSED, void* priv UNUSED);
-void memory_Leak(amxp_timer_t* timer UNUSED, void* priv UNUSED);
-void memory_Global(amxp_timer_t* timer UNUSED, void* priv UNUSED);
+void memory_Top10_event_cb(amxp_timer_t* timer UNUSED, void* priv UNUSED);
+void memory_Leak_event_cb(amxp_timer_t* timer UNUSED, void* priv UNUSED);
+void memory_Global_event_cb(amxp_timer_t* timer UNUSED, void* priv UNUSED);
 
 #endif  /* _MEMORY_H */
