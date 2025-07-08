@@ -66,6 +66,7 @@
 #include <cpu.h>
 #include <memory.h>
 #include <wifi.h>
+#include <networkmap.h>
 #include <dc_event.h>
 #include <deviceinfo.h>
 
@@ -135,6 +136,7 @@ int main(int argc, char* argv[]) {
     sahTraceAddZone(500, "event");
     sahTraceAddZone(500, "event_format");
     sahTraceAddZone(500, "legacy");
+    sahTraceAddZone(500, "networkmap");
     sahTraceSetLevel(500);
 
     retval = init_amxrt_client(argc, argv);
@@ -167,6 +169,7 @@ int main(int argc, char* argv[]) {
     init_periodic_event(300, wifi_RadioAirStats, NULL);
     init_periodic_event(300, wifi_Scan, NULL);
     init_periodic_event(300, wifi_StationStats, NULL);
+    init_periodic_event(300, network_Map, NULL);
 
     // start the event loop
     amxrt_el_start(); // will block until amxrt_el_stop is called

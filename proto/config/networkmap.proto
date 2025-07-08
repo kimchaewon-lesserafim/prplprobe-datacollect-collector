@@ -1,0 +1,22 @@
+syntax = "proto3";
+
+package kpi.networkmap.v1;
+
+option java_package = "com.softathome.figaro.agent.protobuf.networkmap.v1";
+option java_multiple_files = true;
+option objc_class_prefix = "EQP";
+
+/**
+ * Network Map information
+ */
+message NetworkmapNode {
+    string key = 1;                  // Unique identifier for the device
+    string name = 2;                 // The device name
+    bool active = 3;              // If the station is currently active or not
+    repeated string tags = 4;                 //  labels associated with the device
+
+    map<string, string> otherinfo = 5;
+
+    repeated string children = 6;            // The physical (MAC) address of the device
+    repeated string alternative = 7;         // Possible alternative identifiers or network paths !!!
+}
