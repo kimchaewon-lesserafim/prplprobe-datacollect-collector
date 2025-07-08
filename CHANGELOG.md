@@ -8,6 +8,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.5.0 - 2025-07-08(12:08:43 +0000)
+
+### Other
+
+- - Add Networkmap collector
+- - [Prpl][wifi] - Redo wifi collector
+
 ## Release v1.4.0 - 2025-06-27(12:51:18 +0000)
 
 ### Other
