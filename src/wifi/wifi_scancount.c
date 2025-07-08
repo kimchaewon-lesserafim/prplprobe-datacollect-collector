@@ -64,7 +64,7 @@
 
 #define ME "wifi"
 
-static void send_ScanCount(amxc_var_t* data) {
+void send_ScanCount(amxc_var_t* data) {
     SAH_TRACEZ_INFO(ME, "Sending wifi ScanCount data");
     // ---------------- format data
     // KPI to recover
@@ -73,6 +73,7 @@ static void send_ScanCount(amxc_var_t* data) {
     // add KPI to protobuf data type
     kpi.interface = (char*) GET_CHAR(data, "interface");
     kpi.ssidcount = GET_UINT32(data, "ssidcount");
+
 
     // ---------------- encapsulate and send ----------------
     const char* kpi_name = "Wifi";
@@ -106,47 +107,4 @@ static void send_ScanCount(amxc_var_t* data) {
     // free all resources
     del_ce_batch(&ce_batch);
     del_event(&e_probe);
-}
-
-void wifi_ScanCount(amxp_timer_t* timer UNUSED, void* priv UNUSED) {
-    amxb_bus_ctx_t* bus_ctx = get_bus_ctx();
-    if(!bus_ctx) {
-        SAH_TRACEZ_ERROR(ME, "Cannot retrieve bus ctx");
-        return;
-    }
-
-    int retval = 0;
-
-    // !! TODO Redo this part with the scan function of each radio, & asynchronously because of timeout !!
-    amxc_var_t ret_instances;
-    amxc_var_init(&ret_instances);
-    retval = amxb_call(bus_ctx, "WiFi.", "NeighboringWiFiDiagnostic", NULL, &ret_instances, 20);
-    if(retval != amxd_status_ok) {
-        SAH_TRACEZ_ERROR(ME, "Failed to get WiFi NeighboringWiFiDiagnostic, Return status = %d", retval);
-        goto leave;
-    }
-
-    const char* call_status = GETP_CHAR(&ret_instances, "0.Status");
-    if((call_status == NULL) || strcmp("Complete", call_status)) {
-        SAH_TRACEZ_ERROR(ME, "Failed to Complete WiFi NeighboringWiFiDiagnostic, Status = %s", call_status);
-        goto leave;
-    }
-
-    {
-        amxc_var_t scan_count;
-        amxc_var_init(&scan_count);
-        amxc_var_set_type(&scan_count, AMXC_VAR_ID_HTABLE);
-
-        amxc_var_add_key(cstring_t, &scan_count, "interface", getRadioWifiName(GETP_CHAR(&ret_instances, "0.Result.0.OperatingFrequencyBand")));       // TODO
-        amxc_var_add_key(uint32_t, &scan_count, "ssidcount", amxc_llist_size(amxc_var_constcast(amxc_llist_t, GETP_ARG(&ret_instances, "0.Result")))); // TODO
-
-        // amxc_var_dump(&scan_count, STDOUT_FILENO);
-
-        send_ScanCount(&scan_count);
-
-        amxc_var_clean(&scan_count);
-    }
-
-leave:
-    amxc_var_clean(&ret_instances);
 }

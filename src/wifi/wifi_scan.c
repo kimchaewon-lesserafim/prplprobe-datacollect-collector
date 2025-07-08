@@ -61,26 +61,31 @@
 ****************************************************************************/
 
 #include <wifi.h>
+#include <debug/sahtrace_macros.h>
 
 #define ME "wifi"
 
+uint32_t scanCountWifi0 = 0;
+uint32_t scanCountWifi1 = 0;
+uint32_t scanCountWifi2 = 0;
+
+
 static void send_Scan(amxc_var_t* data) {
+
     SAH_TRACEZ_INFO(ME, "Sending wifi Scan data");
     // ---------------- format data
     // KPI to recover
     Kpi__Wifi__V1__WifiScan kpi = KPI__WIFI__V1__WIFI_SCAN__INIT;
 
     // add KPI to protobuf data type
-    kpi.agginterface = (char*) GET_CHAR(data, "agginterface");
     kpi.interface = (char*) GET_CHAR(data, "interface");
     kpi.ssid = (char*) GET_CHAR(data, "ssid");
     kpi.bssid = (char*) GET_CHAR(data, "bssid");
-    kpi.signalnoiseratio = GET_UINT64(data, "signalnoiseratio");
-    kpi.noise = GET_UINT64(data, "noise");
-    kpi.signalstrength = GET_UINT64(data, "signalstrength");
-    kpi.channel = GET_UINT64(data, "channel");
-    kpi.centrechannel = GET_UINT64(data, "centrechannel");
-    kpi.bandwidth = GET_UINT64(data, "bandwidth");
+    kpi.signalnoiseratio = GET_INT32(data, "signalnoiseratio");
+    kpi.noise = GET_INT32(data, "noise");
+    kpi.signalstrength = GET_INT32(data, "signalstrength");
+    kpi.channel = GET_UINT32(data, "channel");
+    kpi.bandwidth = GET_UINT32(data, "bandwidth");
 
     // ---------------- encapsulate and send ----------------
     const char* kpi_name = "Wifi";
@@ -88,6 +93,7 @@ static void send_Scan(amxc_var_t* data) {
     char kpi_url[100];
     snprintf(kpi_url, sizeof(kpi_url), "%s%s", TYPE_URL, kpi_type);
 
+    SAH_TRACEZ_INFO(ME, "kpi ssid = %s", kpi.ssid);
     // Init the event
     Prplprobe__Internal__V1__Event e_probe = PRPLPROBE__INTERNAL__V1__EVENT__INIT;
     init_event(&e_probe, kpi_name, kpi_type);
@@ -116,54 +122,130 @@ static void send_Scan(amxc_var_t* data) {
     del_event(&e_probe);
 }
 
-void wifi_Scan(amxp_timer_t* timer UNUSED, void* priv UNUSED) {
-    amxb_bus_ctx_t* bus_ctx = get_bus_ctx();
-    if(!bus_ctx) {
-        SAH_TRACEZ_ERROR(ME, "Cannot retrieve bus ctx");
-        return;
-    }
+void wifiScanCallBack (const amxb_bus_ctx_t* bus_ctx, amxb_request_t* req, UNUSED int status,
+                       UNUSED void* priv) {
 
-    int retval = 0;
-
-    // !! TODO Redo this part with the scan function of each radio, & asynchronously because of timeout !!
-    amxc_var_t ret_instances;
-    amxc_var_init(&ret_instances);
-    retval = amxb_call(bus_ctx, "WiFi.", "NeighboringWiFiDiagnostic", NULL, &ret_instances, 20);
-    if(retval != amxd_status_ok) {
-        SAH_TRACEZ_ERROR(ME, "Failed to get WiFi NeighboringWiFiDiagnostic, Return status = %d", retval);
-        goto leave;
-    }
-
-    const char* call_status = GETP_CHAR(&ret_instances, "0.Status");
+    const char* call_status = GETP_CHAR(req->result, "0.Status");
     if((call_status == NULL) || strcmp("Complete", call_status)) {
         SAH_TRACEZ_ERROR(ME, "Failed to Complete WiFi NeighboringWiFiDiagnostic, Status = %s", call_status);
-        goto leave;
+        amxc_var_dump((const amxc_var_t*) &req, STDOUT_FILENO);
+        goto exit;
     }
 
-    amxc_var_for_each(it_var, amxc_var_get_path(&ret_instances, "0.Result", AMXC_VAR_FLAG_DEFAULT)) {
+    amxc_var_for_each(it_var, amxc_var_get_path(req->result, "0.Result", AMXC_VAR_FLAG_DEFAULT)) {
 
         amxc_var_t scan;
         amxc_var_init(&scan);
         amxc_var_set_type(&scan, AMXC_VAR_ID_HTABLE);
+        uint32_t bandwidthValue = 0;
 
-        amxc_var_add_key(cstring_t, &scan, "agginterface", "");
-        amxc_var_add_key(uint64_t, &scan, "bandwidth", atoi(GETP_CHAR(it_var, "OperatingChannelBandwidth"))); // TODO fix type
+        const char* operatingChannelBwd = GETP_CHAR(it_var, "OperatingChannelBandwidth");
+
+        if(strcmp(operatingChannelBwd, "20MHz")) {
+            bandwidthValue = 20;
+        } else if(strcmp(operatingChannelBwd, "40MHz")) {
+            bandwidthValue = 40;
+        } else if(strcmp(operatingChannelBwd, "80MHz")) {
+            bandwidthValue = 80;
+        } else if(strcmp(operatingChannelBwd, "160MHz")) {
+            bandwidthValue = 160;
+        } else if(strcmp(operatingChannelBwd, "320MHz")) {
+            bandwidthValue = 320;
+        } else if(strcmp(operatingChannelBwd, "10MHz")) {
+            bandwidthValue = 10;
+        } else if(strcmp(operatingChannelBwd, "5MHz")) {
+            bandwidthValue = 5;
+        } else if(strcmp(operatingChannelBwd, "2MHz")) {
+            bandwidthValue = 2;
+        }
+
+        amxc_var_add_key(uint32_t, &scan, "bandwidth", bandwidthValue);
         amxc_var_add_key(cstring_t, &scan, "bssid", GETP_CHAR(it_var, "BSSID"));
-        amxc_var_add_key(uint64_t, &scan, "centrechannel", 0);                                                // TODO
-        amxc_var_add_key(uint64_t, &scan, "channel", GETP_UINT64(it_var, "Channel"));
+        amxc_var_add_key(uint32_t, &scan, "channel", GETP_UINT32(it_var, "Channel"));
         amxc_var_add_key(cstring_t, &scan, "interface", getRadioWifiName(GETP_CHAR(it_var, "OperatingFrequencyBand")));
-        amxc_var_add_key(uint64_t, &scan, "noise", GETP_UINT64(it_var, "Noise")); // TODO negative
-        amxc_var_add_key(uint64_t, &scan, "signalnoiseratio", GETP_UINT64(it_var, "SignalStrength") - GETP_UINT64(it_var, "Noise"));
-        amxc_var_add_key(uint64_t, &scan, "signalstrength", GETP_UINT64(it_var, "SignalStrength"));
+        amxc_var_add_key(int32_t, &scan, "noise", GETP_INT32(it_var, "Noise"));
+        amxc_var_add_key(int32_t, &scan, "signalnoiseratio", GETP_INT32(it_var, "SignalStrength") - GETP_UINT64(it_var, "Noise"));
+        amxc_var_add_key(int32_t, &scan, "signalstrength", GETP_INT32(it_var, "SignalStrength"));
         amxc_var_add_key(cstring_t, &scan, "ssid", GETP_CHAR(it_var, "SSID"));
 
-        // amxc_var_dump(&scan, STDOUT_FILENO);
+
+        //fetch the ssid scan count for the scan count KPI
+        if(strncmp(getRadioWifiName(GETP_CHAR(it_var, "OperatingFrequencyBand")), "wifi0", 5)) {
+            scanCountWifi0++;
+        } else if(strncmp(getRadioWifiName(GETP_CHAR(it_var, "OperatingFrequencyBand")), "wifi1", 5)) {
+            scanCountWifi1++;
+        } else {
+            scanCountWifi2++;
+        }
 
         send_Scan(&scan);
 
         amxc_var_clean(&scan);
     }
+    amxb_close_request(&req);
 
-leave:
+    //Process the scan count
+    amxc_var_t ret_instances;
+    amxc_var_init(&ret_instances);
+    int retval = 0;
+    retval = amxb_call((amxb_bus_ctx_t* const) bus_ctx, "WiFi.Radio.", "_get_instances", NULL, &ret_instances, 5);
+    if(retval != amxd_status_ok) {
+        SAH_TRACEZ_ERROR(ME, "Failed to WiFi.Radio. Return status = %d", retval);
+    }
+
+    amxc_var_for_each(it_var, amxc_var_get_path(&ret_instances, "0", AMXC_VAR_FLAG_DEFAULT)) {
+        const char* radio_key = amxc_var_key(it_var);
+        char path[128] = {0};
+        int retVal = 0;
+        amxc_var_t ret;
+        amxc_var_init(&ret);
+
+        snprintf(path, sizeof(path), "%sOperatingFrequencyBand", radio_key);
+        retVal = amxb_get((amxb_bus_ctx_t* const) bus_ctx, path, 0, &ret, 5);
+
+        if(retVal != amxd_status_ok) {
+            SAH_TRACEZ_ERROR(ME, "Failed to get %s , Return status = %d", path, retVal);
+        }
+
+        amxc_var_t scan_count;
+        amxc_var_init(&scan_count);
+        amxc_var_set_type(&scan_count, AMXC_VAR_ID_HTABLE);
+
+        amxc_var_add_key(cstring_t, &scan_count, "interface", getRadioWifiName(GETP_CHAR(&ret, "0.0.OperatingFrequencyBand")));
+        if(!strncmp(getRadioWifiName(GETP_CHAR(&ret, "0.0.OperatingFrequencyBand")), "wifi0", 5)) {
+            amxc_var_add_key(uint32_t, &scan_count, "ssidcount", scanCountWifi0);
+        } else if(!strncmp(getRadioWifiName(GETP_CHAR(&ret, "0.0.OperatingFrequencyBand")), "wifi1", 5)) {
+            amxc_var_add_key(uint32_t, &scan_count, "ssidcount", scanCountWifi1);
+        } else {
+            amxc_var_add_key(uint32_t, &scan_count, "ssidcount", scanCountWifi2);
+        }
+
+        send_ScanCount(&scan_count);
+        amxc_var_clean(&scan_count);
+        amxc_var_clean(&ret);
+
+    }
+
     amxc_var_clean(&ret_instances);
+
+exit:
+    amxb_close_request(&req);
+    return;
+}
+
+void wifi_Scan(amxp_timer_t* timer UNUSED, void* priv UNUSED) {
+    amxb_bus_ctx_t* bus_ctx = get_bus_ctx();
+    amxb_request_t* request = NULL;
+    if(!bus_ctx) {
+        SAH_TRACEZ_ERROR(ME, "Cannot retrieve bus ctx");
+        return;
+    }
+
+    //async call for NeighboringWiFiDiagnostic
+    request = amxb_async_call(bus_ctx, "WiFi.", "NeighboringWiFiDiagnostic", NULL, wifiScanCallBack, NULL);
+    when_null_trace(request, stop, ERROR, "Failed to call Device.NeighboringWiFiDiagnostic()");
+
+
+stop:
+    return;
 }

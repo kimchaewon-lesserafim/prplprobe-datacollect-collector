@@ -62,6 +62,7 @@
 
 #include "wifi.h"
 #include "dc_event.h"
+#include <debug/sahtrace_macros.h>
 
 #define ME "wifi"
 
@@ -73,37 +74,39 @@ static void send_InterfaceStats(amxc_var_t* data) {
 
     // add KPI to protobuf data type
     kpi.interface = (char*) GET_CHAR(data, "interface");
-    kpi.agginterface = (char*) GET_CHAR(data, "agginterface");
+    //kpi.agginterface = (char*) GET_CHAR(data, "agginterface");
     kpi.flag = (char*) GET_CHAR(data, "flag");
 
-    kpi.broadcastpacketsreceived = GET_UINT64(data, "broadcastpacketsreceived");
-    kpi.broadcastpacketssent = GET_UINT64(data, "broadcastpacketssent");
-    kpi.bytesreceived = GET_UINT64(data, "bytesreceived");
-    kpi.bytessent = GET_UINT64(data, "bytessent");
-    kpi.discardpacketsreceived = GET_UINT64(data, "discardpacketsreceived");
-    kpi.multicastpacketsreceived = GET_UINT64(data, "multicastpacketsreceived");
-    kpi.multicastpacketssent = GET_UINT64(data, "multicastpacketssent");
-    kpi.packetsreceived = GET_UINT64(data, "packetsreceived");
-    kpi.packetssent = GET_UINT64(data, "packetssent");
-    kpi.rxerror = GET_UINT64(data, "rxerror");
-    kpi.txerror = GET_UINT64(data, "txerror");
-    kpi.txnobuf = GET_UINT64(data, "txnobuf");
-    kpi.txretrans = GET_UINT64(data, "txretrans");
-    kpi.unicastpacketsreceived = GET_UINT64(data, "unicastpacketsreceived");
-    kpi.unicastpacketssent = GET_UINT64(data, "unicastpacketssent");
-    kpi.unknownprotopacketsreceived = GET_UINT64(data, "unknownprotopacketsreceived");
+    kpi.broadcastpacketsreceived = GET_UINT32(data, "broadcastpacketsreceived");
+    kpi.broadcastpacketssent = GET_UINT32(data, "broadcastpacketssent");
+    kpi.bytesreceived = GET_UINT32(data, "bytesreceived");
+    kpi.bytessent = GET_UINT32(data, "bytessent");
+    kpi.discardpacketsreceived = GET_UINT32(data, "discardpacketsreceived");
+    kpi.multicastpacketsreceived = GET_UINT32(data, "multicastpacketsreceived");
+    kpi.multicastpacketssent = GET_UINT32(data, "multicastpacketssent");
+    kpi.packetsreceived = GET_UINT32(data, "packetsreceived");
+    kpi.packetssent = GET_UINT32(data, "packetssent");
+    kpi.rxerror = GET_UINT32(data, "rxerror");
+    kpi.txerror = GET_UINT32(data, "txerror");
+    kpi.txnobuf = GET_UINT32(data, "txnobuf");
+    kpi.txretrans = GET_UINT32(data, "txretrans");
+    kpi.unicastpacketsreceived = GET_UINT32(data, "unicastpacketsreceived");
+    kpi.unicastpacketssent = GET_UINT32(data, "unicastpacketssent");
+    kpi.unknownprotopacketsreceived = GET_UINT32(data, "unknownprotopacketsreceived");
 
-    int32_t array_wmmfailedsent[] = {GETP_INT32(data, "wmmfailedsent.AC_BE"),
-        GETP_INT32(data, "wmmfailedsent.AC_BK"),
-        GETP_INT32(data, "wmmfailedsent.AC_VO"),
-        GETP_INT32(data, "wmmfailedsent.AC_VI")};
+    uint32_t array_wmmfailedsent[] = {GETP_UINT32(data, "wmmfailedsent.AC_BE"),
+        GETP_UINT32(data, "wmmfailedsent.AC_BK"),
+        GETP_UINT32(data, "wmmfailedsent.AC_VO"),
+        GETP_UINT32(data, "wmmfailedsent.AC_VI")};
     kpi.n_wmmfailedsent = 4;
     kpi.wmmfailedsent = array_wmmfailedsent; // uint64_t list
+
 
     kpi.vapmode = (char*) GET_CHAR(data, "vapmode");
     kpi.hotspottype = (char*) GET_CHAR(data, "hotspottype");
 
     // ---------------- encapsulate and send ----------------
+
 
     const char* kpi_name = "Wifi";
     const char* kpi_type = "InterfaceStats";
@@ -136,33 +139,14 @@ static void send_InterfaceStats(amxc_var_t* data) {
     del_event(&e_probe);
 }
 
-// Trigger periodic
-void wifi_InterfaceStats(amxp_timer_t* timer UNUSED, void* priv) {
+void wifiInterfaceStatsCallBack (const amxb_bus_ctx_t* bus_ctx, amxb_request_t* req, UNUSED int status,
+                                 void* priv) {
+
     char* interface = (char* ) priv;
-    if(strcmp(interface, "Radio") && strcmp(interface, "SSID")) {
-        SAH_TRACEZ_ERROR(ME, "Interface not defined");
-        return;
-    }
-
-    amxb_bus_ctx_t* bus_ctx = get_bus_ctx();
-    if(!bus_ctx) {
-        SAH_TRACEZ_ERROR(ME, "Cannot retrieve bus ctx");
-        return;
-    }
-
     int retval = 0;
-
     char path[128];
-    snprintf(path, sizeof(path), "WiFi.%s.", interface);
 
-    amxc_var_t ret_instances;
-    amxc_var_init(&ret_instances);
-    retval = amxb_call(bus_ctx, path, "_get_instances", NULL, &ret_instances, 5);
-    if(retval != amxd_status_ok) {
-        SAH_TRACEZ_ERROR(ME, "Failed to get %s , Return status = %d", path, retval);
-    }
-
-    amxc_var_for_each(it_var, amxc_var_get_path(&ret_instances, "0", AMXC_VAR_FLAG_DEFAULT)) {
+    amxc_var_for_each(it_var, amxc_var_get_path(req->result, "0", AMXC_VAR_FLAG_DEFAULT)) {
         const char* radio_key = amxc_var_key(it_var);
 
         amxc_var_t interface_stats;
@@ -179,45 +163,47 @@ void wifi_InterfaceStats(amxp_timer_t* timer UNUSED, void* priv) {
             snprintf(path, sizeof(path), "%sOperatingFrequencyBand", radio_key);
         } else {
             snprintf(path, sizeof(path), "%sLowerLayers", radio_key);
-            retval = amxb_get(bus_ctx, path, 0, &ret, 5);
+            retval = amxb_get((amxb_bus_ctx_t* const) bus_ctx, path, 0, &ret, 5);
             if(retval != amxd_status_ok) {
                 SAH_TRACEZ_ERROR(ME, "Failed to get %s , Return status = %d", path, retval);
             }
             snprintf(path, sizeof(path), "%s.OperatingFrequencyBand", GETP_CHAR(&ret, "0.0.LowerLayers"));
         }
-        retval = amxb_get(bus_ctx, path, 0, &ret, 5);
+        retval = amxb_get((amxb_bus_ctx_t* const) bus_ctx, path, 0, &ret, 5);
         if(retval != amxd_status_ok) {
             SAH_TRACEZ_ERROR(ME, "Failed to get %s , Return status = %d", path, retval);
         }
         amxc_var_add_key(cstring_t, &interface_stats, "interface", getRadioWifiName(GETP_CHAR(&ret, "0.0.OperatingFrequencyBand")));
 
+
         snprintf(path, sizeof(path), "%s", radio_key);
-        retval = amxb_call(bus_ctx, path, (strcmp(interface, "SSID") ? "getRadioStats" : "getSSIDStats"), NULL, &ret, 5);
+        const char* method = strcmp(interface, "SSID") ? "getRadioStats" : "getSSIDStats";
+
+        retval = amxb_call((amxb_bus_ctx_t* const) bus_ctx, path, method, NULL, &ret, 5);
         if(retval != amxd_status_ok) {
             SAH_TRACEZ_ERROR(ME, "Failed to get %s get Stats, Return status = %d", path, retval);
         }
-        amxc_var_add_key(uint64_t, &interface_stats, "broadcastpacketsreceived", GETP_UINT64(&ret, "0.BroadcastPacketsReceived"));
-        amxc_var_add_key(uint64_t, &interface_stats, "broadcastpacketssent", GETP_UINT64(&ret, "0.BroadcastPacketsSent"));
-        amxc_var_add_key(uint64_t, &interface_stats, "bytesreceived", GETP_UINT64(&ret, "0.BytesReceived"));
-        amxc_var_add_key(uint64_t, &interface_stats, "bytessent", GETP_UINT64(&ret, "0.BytesSent"));
-        amxc_var_add_key(uint64_t, &interface_stats, "discardpacketsreceived", GETP_UINT64(&ret, "0.DiscardPacketsReceived"));
-        amxc_var_add_key(uint64_t, &interface_stats, "multicastpacketsreceived", GETP_UINT64(&ret, "0.MulticastPacketsReceived"));
-        amxc_var_add_key(uint64_t, &interface_stats, "multicastpacketssent", GETP_UINT64(&ret, "0.MulticastPacketsSent"));
-        amxc_var_add_key(uint64_t, &interface_stats, "packetsreceived", GETP_UINT64(&ret, "0.PacketsReceived"));
-        amxc_var_add_key(uint64_t, &interface_stats, "packetssent", GETP_UINT64(&ret, "0.PacketsSent"));
-        amxc_var_add_key(uint64_t, &interface_stats, "rxerror", GETP_UINT64(&ret, "0.ErrorsReceived"));
-        amxc_var_add_key(uint64_t, &interface_stats, "txerror", GETP_UINT64(&ret, "0.ErrorsSent"));
-        amxc_var_add_key(uint64_t, &interface_stats, "txnobuf", GETP_UINT64(&ret, "0.DiscardPacketsSent"));
-        amxc_var_add_key(uint64_t, &interface_stats, "txretrans", GETP_UINT64(&ret, "0.RetransCount"));
-        amxc_var_add_key(uint64_t, &interface_stats, "unicastpacketsreceived", GETP_UINT64(&ret, "0.UnicastPacketsReceived"));
-        amxc_var_add_key(uint64_t, &interface_stats, "unicastpacketssent", GETP_UINT64(&ret, "0.UnicastPacketsSent"));
-        amxc_var_add_key(uint64_t, &interface_stats, "unknownprotopacketsreceived", GETP_UINT64(&ret, "0.UnknownProtoPacketsReceived"));
+        amxc_var_add_key(uint32_t, &interface_stats, "broadcastpacketsreceived", GETP_UINT32(&ret, "0.BroadcastPacketsReceived"));
+        amxc_var_add_key(uint32_t, &interface_stats, "broadcastpacketssent", GETP_UINT32(&ret, "0.BroadcastPacketsSent"));
+        amxc_var_add_key(uint32_t, &interface_stats, "bytesreceived", GETP_UINT32(&ret, "0.BytesReceived"));
+        amxc_var_add_key(uint32_t, &interface_stats, "bytessent", GETP_UINT32(&ret, "0.BytesSent"));
+        amxc_var_add_key(uint32_t, &interface_stats, "discardpacketsreceived", GETP_UINT32(&ret, "0.DiscardPacketsReceived"));
+        amxc_var_add_key(uint32_t, &interface_stats, "multicastpacketsreceived", GETP_UINT32(&ret, "0.MulticastPacketsReceived"));
+        amxc_var_add_key(uint32_t, &interface_stats, "multicastpacketssent", GETP_UINT32(&ret, "0.MulticastPacketsSent"));
+        amxc_var_add_key(uint32_t, &interface_stats, "packetsreceived", GETP_UINT32(&ret, "0.PacketsReceived"));
+        amxc_var_add_key(uint32_t, &interface_stats, "packetssent", GETP_UINT32(&ret, "0.PacketsSent"));
+        amxc_var_add_key(uint32_t, &interface_stats, "rxerror", GETP_UINT32(&ret, "0.ErrorsReceived"));
+        amxc_var_add_key(uint32_t, &interface_stats, "txerror", GETP_UINT32(&ret, "0.ErrorsSent"));
+        amxc_var_add_key(uint32_t, &interface_stats, "txnobuf", GETP_UINT32(&ret, "0.DiscardPacketsSent"));
+        amxc_var_add_key(uint32_t, &interface_stats, "txretrans", GETP_UINT32(&ret, "0.RetransCount"));
+        amxc_var_add_key(uint32_t, &interface_stats, "unicastpacketsreceived", GETP_UINT32(&ret, "0.UnicastPacketsReceived"));
+        amxc_var_add_key(uint32_t, &interface_stats, "unicastpacketssent", GETP_UINT32(&ret, "0.UnicastPacketsSent"));
+        amxc_var_add_key(uint32_t, &interface_stats, "unknownprotopacketsreceived", GETP_UINT32(&ret, "0.UnknownProtoPacketsReceived"));
         amxc_var_add_key(amxc_htable_t, &interface_stats, "wmmfailedsent", amxc_var_constcast(amxc_htable_t, GETP_ARG(&ret, "0.WmmFailedSent")));
 
-        // TODO find values corresponding
-        amxc_var_add_key(cstring_t, &interface_stats, "agginterface", "");         // TODO need to be FOUND
-        amxc_var_add_key(cstring_t, &interface_stats, "vapmode", "Undefined");     // TODO need to be FOUND
-        amxc_var_add_key(cstring_t, &interface_stats, "hotspottype", "Undefined"); // TODO need to be FOUND
+        amxc_var_add_key(cstring_t, &interface_stats, "vapmode", "Undefined");
+        amxc_var_add_key(cstring_t, &interface_stats, "hotspottype", "Undefined");
+
 
         // amxc_var_dump(&interface_stats, STDOUT_FILENO);
 
@@ -226,5 +212,34 @@ void wifi_InterfaceStats(amxp_timer_t* timer UNUSED, void* priv) {
         amxc_var_clean(&ret);
         amxc_var_clean(&interface_stats);
     }
-    amxc_var_clean(&ret_instances);
+
+    amxb_close_request(&req);
+    return;
+}
+
+// Trigger periodic
+void wifi_InterfaceStats(amxp_timer_t* timer UNUSED, void* priv) {
+    char* interface = (char* ) priv;
+    amxb_request_t* request = NULL;
+    if(strcmp(interface, "Radio") && strcmp(interface, "SSID")) {
+        SAH_TRACEZ_ERROR(ME, "Interface not defined");
+        return;
+    }
+
+    amxb_bus_ctx_t* bus_ctx = get_bus_ctx();
+    if(!bus_ctx) {
+        SAH_TRACEZ_ERROR(ME, "Cannot retrieve bus ctx");
+        return;
+    }
+
+    char path[128];
+    snprintf(path, sizeof(path), "WiFi.%s.", interface);
+
+    //async call
+    request = amxb_async_call(bus_ctx, path, "_get_instances", NULL, wifiInterfaceStatsCallBack, interface);
+    when_null_trace(request, stop, ERROR, "Failed to call WiFi.Radio/SSID");
+
+stop:
+    return;
+
 }

@@ -82,8 +82,13 @@ void wifi_InterfaceStats(amxp_timer_t* timer UNUSED, void* priv UNUSED);
 void wifi_Radio(amxp_timer_t* timer UNUSED, void* priv UNUSED);
 void wifi_RadioAirStats(amxp_timer_t* timer UNUSED, void* priv UNUSED);
 void wifi_Scan(amxp_timer_t* timer UNUSED, void* priv UNUSED);
-void wifi_ScanCount(amxp_timer_t* timer UNUSED, void* priv UNUSED);
 void wifi_StationStats(amxp_timer_t* timer UNUSED, void* priv UNUSED);
+void wifiScanCallBack(const amxb_bus_ctx_t* bus_ctx, amxb_request_t* req, int status, void* priv);
+void wifiInterfaceStatsCallBack(const amxb_bus_ctx_t* bus_ctx, amxb_request_t* req, int status, void* priv);
+void wifiRadioCallBack(const amxb_bus_ctx_t* bus_ctx, amxb_request_t* req, int status, void* priv);
+void wifiRadioAirStatsCallBack(const amxb_bus_ctx_t* bus_ctx, amxb_request_t* req, int status, void* priv);
+void wifiStationStatsCallBack(const amxb_bus_ctx_t* bus_ctx, amxb_request_t* req, int status, void* priv);
+void send_ScanCount(amxc_var_t* data);
 
 #ifdef __cplusplus
 }

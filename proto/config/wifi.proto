@@ -1,8 +1,8 @@
 /**
-* This schema describes data model of a WiFi Interface Stats event.
-*
-* Periodically the WiFi module agent will report some WiFi Interface statistics.
-*/
+ * This schema describes data model of a WiFi Interface Stats event.
+ *
+ * Periodically the WiFi module agent will report some WiFi Interface statistics.
+ */
 syntax = "proto3";
 
 package kpi.wifi.v1;
@@ -14,97 +14,97 @@ option objc_class_prefix = "EQP";
 //  ----------------------------------------------------------------------------
 
 /**
-* Event structure definition :
-*/
+ * Event structure definition :
+ */
 message WifiInterfaceStats {
-    string interface = 1; // The current interface name
-    string agginterface = 2; /// The current simplified interface name
-    string flag = 3; /// Defines if the related interface is a VAP or Radio
-    uint64 broadcastpacketsreceived = 4; /// Number of broadcast packet received by WLAN layer
-    uint64 broadcastpacketssent = 5; /// Number of broadcast packet sent by WLAN layer
-    uint64 bytesreceived = 6; /// Number of bytes received by WLAN layer
-    uint64 bytessent = 7; /// Number of bytes sent by WLAN layer
-    uint64 discardpacketsreceived = 8; /// In the transmit statistic counters: rx out of buffers errors
-    uint64 multicastpacketsreceived = 9; /// Number of multicast packet received by WLAN layer
-    uint64 multicastpacketssent = 10; /// Number of multicast packet sent by WLAN layer
-    uint64 packetsreceived = 11; /// Number of packets received by WLAN layer
-    uint64 packetssent = 12; /// Number of packets sent by WLAN layer
-    uint64 rxerror = 13; /// Number of frame errors received by the BSS
-    uint64 txerror = 14; /// Number of frame errors not transmit on the BSS
-    uint64 txnobuf = 15; /// In the transmit statistic counters: tx out of buffers errors
-    uint64 txretrans = 16; /// Number of transmitted retransmissions
-    uint64 unicastpacketsreceived = 17; /// Number of unicast packets received by WLAN layer
-    uint64 unicastpacketssent = 18; /// Number of unicast packets sent by WLAN layer
-    uint64 unknownprotopacketsreceived = 19; /// The total number of packets received via the interface which were discarded because of an unknown or unsupported protocol
-    repeated int32 wmmfailedsent = 20; /// Number of WMM Tx drops [Best Effort, Backend, Voice, Video]
-    string vapmode = 21; /// Defines the mode of the VAP [Private, Hotspot, Endpoint, Guest]
-    string hotspottype = 22; /// Defines the type of the hostpot [Opened, Secure]
+    string interface = 1;                        // The current interface name
+    string agginterface = 2 [deprecated = true]; /// The current simplified interface name
+    string flag = 3;                             /// Defines if the related interface is a VAP or Radio
+    uint32 broadcastpacketsreceived = 4;         /// Number of broadcast packet received by WLAN layer
+    uint32 broadcastpacketssent = 5;             /// Number of broadcast packet sent by WLAN layer
+    uint32 bytesreceived = 6;                    /// Number of bytes received by WLAN layer
+    uint32 bytessent = 7;                        /// Number of bytes sent by WLAN layer
+    uint32 discardpacketsreceived = 8;           /// In the transmit statistic counters: rx out of buffers errors
+    uint32 multicastpacketsreceived = 9;         /// Number of multicast packet received by WLAN layer
+    uint32 multicastpacketssent = 10;            /// Number of multicast packet sent by WLAN layer
+    uint32 packetsreceived = 11;                 /// Number of packets received by WLAN layer
+    uint32 packetssent = 12;                     /// Number of packets sent by WLAN layer
+    uint32 rxerror = 13;                         /// Number of frame errors received by the BSS
+    uint32 txerror = 14;                         /// Number of frame errors not transmit on the BSS
+    uint32 txnobuf = 15;                         /// In the transmit statistic counters: tx out of buffers errors
+    uint32 txretrans = 16;                       /// Number of transmitted retransmissions
+    uint32 unicastpacketsreceived = 17;          /// Number of unicast packets received by WLAN layer
+    uint32 unicastpacketssent = 18;              /// Number of unicast packets sent by WLAN layer
+    uint32 unknownprotopacketsreceived = 19;     /// The total number of packets received via the interface which were discarded because of an unknown or unsupported protocol
+    repeated uint32 wmmfailedsent = 20;          /// Number of WMM Tx drops [Best Effort, Backend, Voice, Video]
+    string vapmode = 21;                         /// Defines the mode of the VAP [Private, Hotspot, Endpoint, Guest]
+    string hotspottype = 22;                     /// Defines the type of the hostpot [Opened, Secure]
 }
 
 //  ----------------------------------------------------------------------------
 
 /**
-* Event structure definition :
-*/
+ * Event structure definition :
+ */
 message WifiRadio {
-    string name = 1; /// The radio name : wifi0 (2.4 GHz), wifi1 (5 GHz), wifi2 (6GHz)
-    uint32 channel = 2; /// The current used channel
-    string bandwidth = 3; /// Configured channel bandwidth [20MHz, 40MHz, 80MHz, 160MHz, Auto]
-    string CurrentBandwidth = 4; /// Current channel bandwidth [20MHz, 40MHz, 80MHz, 160MHz]
-    string AutoChannelEnable = 5; /// Boolean parameter, TRUE if auto-channel is enabled, else FALSE
+    string name = 1;                         /// The radio name : wifi0 (2.4 GHz), wifi1 (5 GHz), wifi2 (6GHz)
+    uint32 channel = 2;                      /// The current used channel
+    string bandwidth = 3;                    /// Configured channel bandwidth [20MHz, 40MHz, 80MHz, 160MHz, Auto]
+    string CurrentBandwidth = 4;             /// Current channel bandwidth [20MHz, 40MHz, 80MHz, 160MHz]
+    string AutoChannelEnable = 5;            /// Boolean parameter, TRUE if auto-channel is enabled, else FALSE
     uint32 DFSChannelChangeEventCounter = 6; /// Number of channel changes detected and triggered by the DFS
-    string ChannelChangeReason = 7; /// Reason of the channel change [DFS, SCS, MANUAL, CONFIG, UNKNOWN, SCAN, OCAC, CSA, TDLS_CS, Auto, Initial, DFS_ERROR]
-    string Frequency = 8; /// The channel frequency: 2.4 GHz or 5GHz [2.4GHz, 5GHz, 6GHz]
-    string Status = 9; /// Status of the radio [ON, OFF]
-    repeated uint32 ClearedDfsChannels = 10; /// List of Cleared DFS Channels  
-    string radiostatus = 11; // Detailed status of the radio. This radio state will show the current operating mode of the rad
+    string ChannelChangeReason = 7;          /// Reason of the channel change [DFS, SCS, MANUAL, CONFIG, UNKNOWN, SCAN, OCAC, CSA, TDLS_CS, Auto, Initial, DFS_ERROR]
+    string Frequency = 8;                    /// The channel frequency: 2.4 GHz or 5GHz [2.4GHz, 5GHz, 6GHz]
+    string Status = 9;                       /// Status of the radio [ON, OFF]
+    repeated uint32 ClearedDfsChannels = 10; /// List of Cleared DFS Channels
+    string radiostatus = 11;                 // Detailed status of the radio. This radio state will show the current operating mode of the rad
 }
 
 //  ----------------------------------------------------------------------------
 
 /**
-* Event structure definition :
-*/
+ * Event structure definition :
+ */
 message WifiRadioAirStats {
-    string interface = 1; /// The current interface name
-    uint32 channel = 2; /// Current WiFi channel used by the CPE
-    uint32 txop = 3; /// Time interval during which a station can send as many frames as possible (global free air time on the BSS)
-    uint32 load = 4; /// Total charge of the Wi-Fi channel.
-    uint32 txtime = 5; /// Number of timeslots spent by the radio to send data over the air.
-    uint32 rxtime = 6; /// Number of timeslots spent by the radio to receive data from the air.
-    uint32 inttime = 7; /// Number of timeslots where the radio is not authorized to transmit because other radios are using the WLAN channel
-    uint32 freetime = 8; /// Number of timeslots free and useable by any radios on the WLAN channel
-    uint32 totaltime = 9; /// All measurements above are computed based on this maximum number of timeslots
-    uint32 noise = 10; /// Current noise level in dBm on the current WLAN channel.
+    string interface = 1;                    /// The current interface name
+    uint32 channel = 2;                      /// Current WiFi channel used by the CPE
+    uint32 txop = 3;                         /// Time interval during which a station can send as many frames as possible (global free air time on the BSS)
+    uint32 load = 4;                         /// Total charge of the Wi-Fi channel.
+    uint32 txtime = 5;                       /// Number of timeslots spent by the radio to send data over the air.
+    uint32 rxtime = 6;                       /// Number of timeslots spent by the radio to receive data from the air.
+    uint32 inttime = 7;                      /// Number of timeslots where the radio is not authorized to transmit because other radios are using the WLAN channel
+    uint32 freetime = 8;                     /// Number of timeslots free and useable by any radios on the WLAN channel
+    uint32 totaltime = 9;                    /// All measurements above are computed based on this maximum number of timeslots
+    int32 noise = 10;                        /// Current noise level in dBm on the current WLAN channel.
     repeated uint32 shortpreambleerror = 11; /// Detect non-WiFi electronic interference using CCA counters.
-    repeated uint32 longpreambleerror = 12; /// Detect non-WiFi electronic interference using CCA counters.
-    repeated uint32 glitch = 13; /// Number of packets detected as a non wifi packets.
-    repeated uint32 badplcp = 14; /// Bad PLCP header from WLAN frame (PLCP header decoding error).
+    repeated uint32 longpreambleerror = 12;  /// Detect non-WiFi electronic interference using CCA counters.
+    repeated uint32 glitch = 13;             /// Number of packets detected as a non wifi packets.
+    repeated uint32 badplcp = 14;            /// Bad PLCP header from WLAN frame (PLCP header decoding error).
 }
 
 //  ----------------------------------------------------------------------------
 
 /**
-* Event structure definition :
-*/
+ * Event structure definition :
+ */
 message WifiScan {
-    string agginterface = 1; /// The AggInterface
-    uint64 bandwidth = 2; /// The current speed of the found AP
-    string bssid = 3; /// MAC address of the access point
-    uint64 centrechannel = 4; /// The current found channel
-    uint64 channel = 5; /// The current found channel
-    string interface = 6; /// The Interface
-    uint64 noise = 7; /// The current noise in dBm
-    uint64 signalnoiseratio = 8; /// The link quality between AP and STA
-    uint64 signalstrength = 9; /// The RSSI in dBm of the AP
-    string ssid = 10; /// Name of the found Wi-Fi SSID
+    string agginterface = 1 [deprecated = true];  /// The AggInterface
+    uint32 bandwidth = 2;
+    string bssid = 3;                             /// MAC address of the access point
+    uint64 centrechannel = 4 [deprecated = true]; /// The current found channel
+    uint32 channel = 5;                           /// The current found channel
+    string interface = 6;                         /// The Interface
+    int32 noise = 7;                              /// The current noise in dBm
+    int32 signalnoiseratio = 8;                   /// The link quality between AP and STA
+    int32 signalstrength = 9;                     /// The RSSI in dBm of the AP
+    string ssid = 10;                             /// Name of the found Wi-Fi SSID
 }
 
 //  ----------------------------------------------------------------------------
 
 /**
-* Event structure definition :
-*/
+ * Event structure definition :
+ */
 message WifiScanCount {
     string interface = 1; /// The Interface
     uint32 ssidcount = 2; /// Number of Wi-Fi SSID found
@@ -113,45 +113,45 @@ message WifiScanCount {
 //  ----------------------------------------------------------------------------
 
 /**
-* Event structure definition :
-*/
+ * Event structure definition :
+ */
 message WifiStationStats {
-    bool active = 1; /// If the station is currently active or not
-    string interface = 2; /// The current interface name
-    string agginterface = 3; /// The current simplified interface name
-    string flag = 4; /// Defines if the related interface is a VAP or Radio
-    string vapmode = 5; /// Define if the VAP is Private, Hotspot, Endpoint, Guest
-    string hotspottype = 6; /// If the VAPMode is set to Hotspot: Opened or Secured
-    string macaddress = 7; /// The MAC Address of the station
-    int32 authenticationstate = 8; /// Whether an associated device has authenticated (true) or not (false)
-    int32 devicepriority = 9; /// Priority of the device in the wireless network. The higher this value, the higher the priority.
-    string devicetype = 10; /// Type of device. Used in Intelligent Airtime Scheduling, to provide more or less airtime depending on the DeviceType.
-    uint32 downlinkis40mhz = 11; /// Channel bandwidth used as downlink
-    uint32 downlinkmcs = 12; /// MCS Id of the station's downlink
-    uint32 downlinkshortguard = 13; /// Short guarding interval (time between two transmissions) applied for downlink
-    uint64 inactive = 14; /// Time elapsed since the station was last active
-    uint32 lastdatadownlinkrate = 15; /// Last downlink physical rate in Kbps
-    uint32 lastdatauplinkrate = 16; /// Last uplink physical rate in Kbps
-    string mode = 17; /// Wi-Fi mode of the connected station
-    int32 noise = 18; /// The current noise in dBm
+    bool active = 1;                                  /// If the station is currently active or not
+    string interface = 2;                             /// The current interface name
+    string agginterface = 3 [deprecated = true];      /// The current simplified interface name
+    string flag = 4;                                  /// Defines if the related interface is a VAP or Radio
+    string vapmode = 5;                               /// Define if the VAP is Private, Hotspot, Endpoint, Guest
+    string hotspottype = 6;                           /// If the VAPMode is set to Hotspot: Opened or Secured
+    string macaddress = 7;                            /// The MAC Address of the station
+    bool authenticationstate = 8;                     /// Whether an associated device has authenticated (true) or not (false)
+    uint32 devicepriority = 9;                        /// Priority of the device in the wireless network. The higher this value, the higher the priority.
+    string devicetype = 10;                           /// Type of device. Used in Intelligent Airtime Scheduling, to provide more or less airtime depending on the DeviceType.
+    uint32 downlinkis40mhz = 11 [deprecated = true];  /// Channel bandwidth used as downlink
+    uint32 downlinkmcs = 12;                          /// MCS Id of the station's downlink
+    uint32 downlinkshortguard = 13;                   /// Short guarding interval (time between two transmissions) applied for downlink
+    uint32 inactive = 14;                             /// Time elapsed since the station was last active
+    uint32 lastdatadownlinkrate = 15;                 /// Last downlink physical rate in Kbps
+    uint32 lastdatauplinkrate = 16;                   /// Last uplink physical rate in Kbps
+    string mode = 17;                                 /// Wi-Fi mode of the connected station
+    int32 noise = 18;                                 /// The current noise in dBm
 
-    uint64 rxretrans = 19; /// Number of received retransmissions
-    uint64 txretrans = 20; /// Number of transmitted retransmissions
+    uint32 rxretrans = 19;                            /// Number of received retransmissions
+    uint32 txretrans = 20;                            /// Number of transmitted retransmissions
 
-    uint64 rxbytes = 21; /// Number of received bytes
-    uint64 txbytes = 22; /// Number of transmitted bytes
-    uint64 rxpacketcount = 23; /// Number of receive packets
-    uint64 txpacketcount = 24; /// Number of transmit packets
-    uint32 signalnoiseratio = 25; /// The link quality between AP and STA
-    uint32 uplinkis40mhz = 26; /// Channel bandwidth used as uplink
-    uint32 uplinkmcs = 27; /// MCS Id of the station's uplink
-    uint32 uplinkshortguard = 28; /// Short guarding interval (time between two transmissions) applied for uplink
-    string maxbandwidthsupported = 29; /// Maximum bandwidth for the station.
-    uint32 maxdownlinkratereached = 30; /// Maximum physical rate reached by the station (automatically updated by WLD plugin).
-    uint32 maxdownlinkratesupported = 31; /// Maximum physical rate in downlink side supported by the station.
-    uint32 maxrxspatialstreamssupported = 32; /// Number of spatial streams per station.
-    int32 signalstrength = 33; /// The RSSI in dBm of the station
-    int32 maxsignalstrength = 34; /// The maximum RSSI in dBm of the station
-    int32 averagesignalstrength = 35; /// The average RSSI in dBm of the station
-    repeated double signalstrengthbychain = 36; /// List of RSSI value per antenna
+    uint64 rxbytes = 21;                              /// Number of received bytes
+    uint64 txbytes = 22;                              /// Number of transmitted bytes
+    uint32 rxpacketcount = 23;                        /// Number of receive packets
+    uint32 txpacketcount = 24;                        /// Number of transmit packets
+    int32 signalnoiseratio = 25;                      /// The link quality between AP and STA
+    uint32 uplinkis40mhz = 26;                        /// Channel bandwidth used as uplink
+    uint32 uplinkmcs = 27;                            /// MCS Id of the station's uplink
+    uint32 uplinkshortguard = 28;                     /// Short guarding interval (time between two transmissions) applied for uplink
+    string maxbandwidthsupported = 29;                /// Maximum bandwidth for the station.
+    uint32 maxdownlinkratereached = 30;               /// Maximum physical rate reached by the station (automatically updated by WLD plugin).
+    uint32 maxdownlinkratesupported = 31;             /// Maximum physical rate in downlink side supported by the station.
+    uint32 maxrxspatialstreamssupported = 32;         /// Number of spatial streams per station.
+    int32 signalstrength = 33;                        /// The RSSI in dBm of the station
+    int32 maxsignalstrength = 34 [deprecated = true]; /// The maximum RSSI in dBm of the station
+    int32 averagesignalstrength = 35;                 /// The average RSSI in dBm of the station
+    repeated double signalstrengthbychain = 36;       /// List of RSSI value per antenna
 }

@@ -61,7 +61,7 @@
 ****************************************************************************/
 
 #include <wifi.h>
-
+#include <debug/sahtrace_macros.h>
 #define ME "wifi"
 
 static void send_RadioAirStats(amxc_var_t* data) {
@@ -80,7 +80,7 @@ static void send_RadioAirStats(amxc_var_t* data) {
     kpi.inttime = GET_UINT32(data, "inttime");
     kpi.freetime = GET_UINT32(data, "freetime");
     kpi.totaltime = GET_UINT32(data, "totaltime");
-    kpi.noise = GET_UINT32(data, "noise");
+    kpi.noise = GET_INT32(data, "noise");
 
     uint32_t array_shortpreambleerror[] = {GET_UINT32(data, "shortpreambleerror")};
     kpi.n_shortpreambleerror = 1; // uint32_t
@@ -132,24 +132,13 @@ static void send_RadioAirStats(amxc_var_t* data) {
     del_event(&e_probe);
 }
 
-void wifi_RadioAirStats(amxp_timer_t* timer UNUSED, void* priv UNUSED) {
-    amxb_bus_ctx_t* bus_ctx = get_bus_ctx();
-    if(!bus_ctx) {
-        SAH_TRACEZ_ERROR(ME, "Cannot retrieve bus ctx");
-        return;
-    }
+void wifiRadioAirStatsCallBack(const amxb_bus_ctx_t* bus_ctx, amxb_request_t* req, UNUSED int status,
+                               UNUSED void* priv) {
 
     int retval = 0;
     char path[128];
 
-    amxc_var_t ret_instances;
-    amxc_var_init(&ret_instances);
-    retval = amxb_call(bus_ctx, "WiFi.Radio.", "_get_instances", NULL, &ret_instances, 5);
-    if(retval != amxd_status_ok) {
-        SAH_TRACEZ_ERROR(ME, "Failed to get %s , Return status = %d", "WiFi.Radio.", retval);
-    }
-
-    amxc_var_for_each(it_var, amxc_var_get_path(&ret_instances, "0", AMXC_VAR_FLAG_DEFAULT)) {
+    amxc_var_for_each(it_var, amxc_var_get_path(req->result, "0", AMXC_VAR_FLAG_DEFAULT)) {
         const char* radio_key = amxc_var_key(it_var);
 
         amxc_var_t radio_air_stats;
@@ -159,7 +148,7 @@ void wifi_RadioAirStats(amxp_timer_t* timer UNUSED, void* priv UNUSED) {
         amxc_var_init(&ret);
 
         snprintf(path, sizeof(path), "%s", radio_key);
-        retval = amxb_get(bus_ctx, path, 0, &ret, 5);
+        retval = amxb_get((amxb_bus_ctx_t* const) bus_ctx, path, 0, &ret, 5);
         if(retval != amxd_status_ok) {
             SAH_TRACEZ_ERROR(ME, "Failed to get %s , Return status = %d", path, retval);
         }
@@ -168,7 +157,7 @@ void wifi_RadioAirStats(amxp_timer_t* timer UNUSED, void* priv UNUSED) {
 
         /* TotalTime = (IntTime) + FreeTime + TxTime +RxTime &  IntTime = ObssTime + NoiseTime */
         snprintf(path, sizeof(path), "%s", radio_key);
-        retval = amxb_call(bus_ctx, path, "getRadioAirStats", NULL, &ret, 5);
+        retval = amxb_call((amxb_bus_ctx_t* const) bus_ctx, path, "getRadioAirStats", NULL, &ret, 5);
         if(retval != amxd_status_ok) {
             SAH_TRACEZ_ERROR(ME, "Failed to get %s getRadioAirStats, Return status = %d", path, retval);
         }
@@ -179,12 +168,12 @@ void wifi_RadioAirStats(amxp_timer_t* timer UNUSED, void* priv UNUSED) {
         amxc_var_add_key(uint32_t, &radio_air_stats, "inttime", GETP_UINT32(&ret, "0.IntTime"));
         amxc_var_add_key(uint32_t, &radio_air_stats, "freetime", GETP_UINT32(&ret, "0.FreeTime"));
         amxc_var_add_key(uint32_t, &radio_air_stats, "totaltime", GETP_UINT32(&ret, "0.TotalTime"));
-        amxc_var_add_key(uint32_t, &radio_air_stats, "noise", GETP_UINT32(&ret, "0.Noise")); //TODO negative
+        amxc_var_add_key(int32_t, &radio_air_stats, "noise", GETP_INT32(&ret, "0.Noise"));
 
-        // TODO Name change and values
+
         amxc_var_add_key(uint32_t, &radio_air_stats, "shortpreambleerror", GETP_UINT32(&ret, "0.ShortPreambleErrorPercentage"));
         amxc_var_add_key(uint32_t, &radio_air_stats, "longpreambleerror", GETP_UINT32(&ret, "0.LongPreambleErrorPercentage"));
-        // TODO Array are now int
+
         amxc_var_add_key(uint32_t, &radio_air_stats, "glitch", GETP_UINT32(&ret, "0.VendorStats.Glitch"));
         amxc_var_add_key(uint32_t, &radio_air_stats, "badplcp", GETP_UINT32(&ret, "0.VendorStats.BadPlcp"));
 
@@ -195,5 +184,23 @@ void wifi_RadioAirStats(amxp_timer_t* timer UNUSED, void* priv UNUSED) {
         amxc_var_clean(&ret);
         amxc_var_clean(&radio_air_stats);
     }
-    amxc_var_clean(&ret_instances);
+    amxb_close_request(&req);
+    return;
+}
+
+
+
+void wifi_RadioAirStats(amxp_timer_t* timer UNUSED, void* priv UNUSED) {
+    amxb_bus_ctx_t* bus_ctx = get_bus_ctx();
+    amxb_request_t* request = NULL;
+
+    if(!bus_ctx) {
+        SAH_TRACEZ_ERROR(ME, "Cannot retrieve bus ctx");
+        return;
+    }
+
+    request = amxb_async_call(bus_ctx, "WiFi.Radio.", "_get_instances", NULL, wifiRadioAirStatsCallBack, NULL);
+    when_null_trace(request, stop, ERROR, "Failed to call WiFi.Radio Call");
+stop:
+    return;
 }

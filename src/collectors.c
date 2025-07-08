@@ -166,7 +166,6 @@ int main(int argc, char* argv[]) {
     init_periodic_event(300, wifi_Radio, NULL);
     init_periodic_event(300, wifi_RadioAirStats, NULL);
     init_periodic_event(300, wifi_Scan, NULL);
-    init_periodic_event(300, wifi_ScanCount, NULL);
     init_periodic_event(300, wifi_StationStats, NULL);
 
     // start the event loop
