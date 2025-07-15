@@ -62,18 +62,20 @@
 
 #include <wifi.h>
 #include <debug/sahtrace_macros.h>
+#include "dc_event.h"
 #define ME "wifi"
 
-static void send_Radio(amxc_var_t* data) {
+#ifndef CONFIG_SAH_DATACOLLECT_COLLECTOR_USE_LEGACY_DATA_FORMAT
+static char* set_Radio_protobuf_msg(amxc_var_t* data) {
     SAH_TRACEZ_INFO(ME, "Sending wifi Radio data");
     // ---------------- format data ----------------
     // KPI to recover
     Kpi__Wifi__V1__WifiRadio kpi = KPI__WIFI__V1__WIFI_RADIO__INIT;
 
     // add KPI to protobuf data type
-    kpi.name = (char*) GET_CHAR(data, "name");
+    kpi.name = (char*) GET_CHAR(data, "Name");
 
-    amxc_llist_t* csv_list = amxc_var_dyncast(amxc_llist_t, GET_ARG(data, "cleareddfschannels"));
+    amxc_llist_t* csv_list = amxc_var_dyncast(amxc_llist_t, GET_ARG(data, "ClearedDfsChannels"));
     kpi.cleareddfschannels = (uint32_t*) calloc(amxc_llist_size(csv_list), sizeof(uint32_t));
     kpi.n_cleareddfschannels = 0;
 
@@ -82,15 +84,15 @@ static void send_Radio(amxc_var_t* data) {
     }
     amxc_llist_delete(&csv_list, variant_list_it_free);
 
-    kpi.channel = GET_UINT32(data, "channel");
-    kpi.dfschannelchangeeventcounter = GET_UINT32(data, "dfschannelchangeeventcounter");
-    kpi.radiostatus = (char*) GET_CHAR(data, "radiostatus");
-    kpi.bandwidth = (char*) GET_CHAR(data, "bandwidth");
-    kpi.currentbandwidth = (char*) GET_CHAR(data, "currentbandwidth");
-    kpi.autochannelenable = (char*) GET_CHAR(data, "autochannelenable");
-    kpi.channelchangereason = (char*) GET_CHAR(data, "channelchangereason");
-    kpi.frequency = (char*) GET_CHAR(data, "frequency");
-    kpi.status = (char*) GET_CHAR(data, "status");
+    kpi.channel = GET_UINT32(data, "Channel");
+    kpi.dfschannelchangeeventcounter = GET_UINT32(data, "DFSChannelChangeEventCounter");
+    kpi.radiostatus = (char*) GET_CHAR(data, "RadioStatus");
+    kpi.bandwidth = (char*) GET_CHAR(data, "Bandwidth");
+    kpi.currentbandwidth = (char*) GET_CHAR(data, "CurrentBandwidth");
+    kpi.autochannelenable = (char*) GET_CHAR(data, "AutoChannelEnable");
+    kpi.channelchangereason = (char*) GET_CHAR(data, "ChannelChangeReason");
+    kpi.frequency = (char*) GET_CHAR(data, "Frequency");
+    kpi.status = (char*) GET_CHAR(data, "Status");
 
     // ---------------- encapsulate and send ----------------
     const char* kpi_name = "Wifi";
@@ -116,10 +118,6 @@ static void send_Radio(amxc_var_t* data) {
 
     // generate and send the event (base64 encoded serialized protobuf message)
     char* b64_msg = gen_message(&ce_batch);
-    if(b64_msg) {
-        dc_logEvent(b64_msg, strlen(b64_msg) + 1, kpi_name);
-        free(b64_msg);
-    }
 
     // free all resources
     del_ce_batch(&ce_batch);
@@ -127,7 +125,9 @@ static void send_Radio(amxc_var_t* data) {
 
     // ---------------- Clean data struct ----------------
     free(kpi.cleareddfschannels);
+    return b64_msg;
 }
+#endif
 
 void wifiRadioCallBack (const amxb_bus_ctx_t* bus_ctx, amxb_request_t* req, UNUSED int status,
                         UNUSED void* priv) {
@@ -148,33 +148,37 @@ void wifiRadioCallBack (const amxb_bus_ctx_t* bus_ctx, amxb_request_t* req, UNUS
         if(retval != amxd_status_ok) {
             SAH_TRACEZ_ERROR(ME, "Failed to get %s , Return status = %d", path, retval);
         }
-        amxc_var_add_key(cstring_t, &radio, "name", getRadioWifiName(GETP_CHAR(&ret, "0.0.OperatingFrequencyBand")));
-        amxc_var_add_key(cstring_t, &radio, "frequency", GETP_CHAR(&ret, "0.0.OperatingFrequencyBand"));
+        amxc_var_add_key(cstring_t, &radio, "Name", getRadioWifiName(GETP_CHAR(&ret, "0.0.OperatingFrequencyBand")));
+        amxc_var_add_key(cstring_t, &radio, "Frequency", GETP_CHAR(&ret, "0.0.OperatingFrequencyBand"));
 
         snprintf(path, sizeof(path), "%sChannelMgt.", radio_key);
         retval = amxb_get((amxb_bus_ctx_t* const) bus_ctx, path, 0, &ret, 5);
         if(retval != amxd_status_ok) {
             SAH_TRACEZ_ERROR(ME, "Failed to get %s , Return status = %d", path, retval);
         }
-        amxc_var_add_key(cstring_t, &radio, "cleareddfschannels", GETP_CHAR(&ret, "0.0.ClearedDfsChannels"));
-        amxc_var_add_key(cstring_t, &radio, "radiostatus", GETP_CHAR(&ret, "0.0.RadioStatus"));
+        amxc_var_add_key(cstring_t, &radio, "ClearedDfsChannels", GETP_CHAR(&ret, "0.0.ClearedDfsChannels"));
+        amxc_var_add_key(cstring_t, &radio, "RadioStatus", GETP_CHAR(&ret, "0.0.RadioStatus"));
 
         snprintf(path, sizeof(path), "%s", radio_key);
         retval = amxb_get((amxb_bus_ctx_t* const) bus_ctx, path, 0, &ret, 5);
         if(retval != amxd_status_ok) {
             SAH_TRACEZ_ERROR(ME, "Failed to get %s , Return status = %d", path, retval);
         }
-        amxc_var_add_key(uint32_t, &radio, "channel", GETP_UINT32(&ret, "0.0.Channel"));
-        amxc_var_add_key(uint32_t, &radio, "dfschannelchangeeventcounter", GETP_UINT32(&ret, "0.0.DFSChannelChangeEventCounter"));
-        amxc_var_add_key(cstring_t, &radio, "currentbandwidth", GETP_CHAR(&ret, "0.0.CurrentOperatingChannelBandwidth"));
-        amxc_var_add_key(cstring_t, &radio, "autochannelenable", GETP_BOOL(&ret, "0.0.AutoChannelEnable") ? "TRUE" : "FALSE");
-        amxc_var_add_key(cstring_t, &radio, "channelchangereason", GETP_CHAR(&ret, "0.0.ChannelChangeReason"));
-        amxc_var_add_key(cstring_t, &radio, "status", GETP_CHAR(&ret, "0.0.Status"));
-        amxc_var_add_key(cstring_t, &radio, "bandwidth", GETP_CHAR(&ret, "0.0.OperatingChannelBandwidth"));
+        amxc_var_add_key(uint32_t, &radio, "Channel", GETP_UINT32(&ret, "0.0.Channel"));
+        amxc_var_add_key(uint32_t, &radio, "DFSChannelChangeEventCounter", GETP_UINT32(&ret, "0.0.DFSChannelChangeEventCounter"));
+        amxc_var_add_key(cstring_t, &radio, "CurrentBandwidth", GETP_CHAR(&ret, "0.0.CurrentOperatingChannelBandwidth"));
+        amxc_var_add_key(cstring_t, &radio, "AutoChannelEnable", GETP_BOOL(&ret, "0.0.AutoChannelEnable") ? "TRUE" : "FALSE");
+        amxc_var_add_key(cstring_t, &radio, "ChannelChangeReason", GETP_CHAR(&ret, "0.0.ChannelChangeReason"));
+        amxc_var_add_key(cstring_t, &radio, "Status", GETP_CHAR(&ret, "0.0.Status"));
+        amxc_var_add_key(cstring_t, &radio, "Bandwidth", GETP_CHAR(&ret, "0.0.OperatingChannelBandwidth"));
 
         // amxc_var_dump(&radio, STDOUT_FILENO);
-
-        send_Radio(&radio);
+        // Format and send Event
+        char* b64_msg = NULL;
+ #ifndef CONFIG_SAH_DATACOLLECT_COLLECTOR_USE_LEGACY_DATA_FORMAT
+        b64_msg = set_Radio_protobuf_msg(&radio);
+ #endif
+        send_event("WIFI", "Radio", &radio, b64_msg);
 
         amxc_var_clean(&ret);
         amxc_var_clean(&radio);

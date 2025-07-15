@@ -62,43 +62,46 @@
 
 #include <wifi.h>
 #include <debug/sahtrace_macros.h>
+#include "dc_event.h"
 #define ME "wifi"
 
-static void send_RadioAirStats(amxc_var_t* data) {
+#ifndef CONFIG_SAH_DATACOLLECT_COLLECTOR_USE_LEGACY_DATA_FORMAT
+static char* set_RadioAirStats_protobuf_msg(amxc_var_t* data) {
     SAH_TRACEZ_INFO(ME, "Sending wifi RadioAirStats data");
     // ---------------- format data ----------------
     // KPI to recover
     Kpi__Wifi__V1__WifiRadioAirStats kpi = KPI__WIFI__V1__WIFI_RADIO_AIR_STATS__INIT;
 
     // add KPI to protobuf data type
-    kpi.interface = (char*) GET_CHAR(data, "interface");
-    kpi.channel = GET_UINT32(data, "channel");
-    kpi.txop = GET_UINT32(data, "txop");
-    kpi.load = GET_UINT32(data, "load");
-    kpi.txtime = GET_UINT32(data, "txtime");
-    kpi.rxtime = GET_UINT32(data, "rxtime");
-    kpi.inttime = GET_UINT32(data, "inttime");
-    kpi.freetime = GET_UINT32(data, "freetime");
-    kpi.totaltime = GET_UINT32(data, "totaltime");
-    kpi.noise = GET_INT32(data, "noise");
+    kpi.interface = (char*) GET_CHAR(data, "Interface");
+    kpi.channel = GET_UINT32(data, "Channel");
+    kpi.txop = GET_UINT32(data, "Txop");
+    kpi.load = GET_UINT32(data, "Load");
+    kpi.txtime = GET_UINT32(data, "TxTime");
+    kpi.rxtime = GET_UINT32(data, "RxTime");
+    kpi.inttime = GET_UINT32(data, "IntTime");
+    kpi.freetime = GET_UINT32(data, "FreeTime");
+    kpi.totaltime = GET_UINT32(data, "TotalTime");
+    kpi.noise = GET_INT32(data, "Noise");
 
-    uint32_t array_shortpreambleerror[] = {GET_UINT32(data, "shortpreambleerror")};
+    uint32_t array_shortpreambleerror[] = {GET_UINT32(data, "ShortPreambleError")};
     kpi.n_shortpreambleerror = 1; // uint32_t
     kpi.shortpreambleerror = array_shortpreambleerror;
 
-    uint32_t array_longpreambleerror[] = {GET_UINT32(data, "longpreambleerror")};
+    uint32_t array_longpreambleerror[] = {GET_UINT32(data, "LongPreambleError")};
     kpi.n_longpreambleerror = 1;
     kpi.longpreambleerror = array_longpreambleerror; // uint32_t list
 
-    uint32_t array_glitch[] = {GET_UINT32(data, "glitch")};
+    uint32_t array_glitch[] = {GET_UINT32(data, "Glitch")};
     kpi.n_glitch = 1;
     kpi.glitch = array_glitch; // int32_t list
 
-    uint32_t array_badplcp[] = {GET_UINT32(data, "badplcp")};
+    uint32_t array_badplcp[] = {GET_UINT32(data, "Badplcp")};
     kpi.n_badplcp = 1;
     kpi.badplcp = array_badplcp; // int32_t list
 
     // ---------------- encapsulate and send ----------------
+
     const char* kpi_name = "Wifi";
     const char* kpi_type = "RadioAirStats";
     char kpi_url[100];
@@ -122,15 +125,14 @@ static void send_RadioAirStats(amxc_var_t* data) {
 
     // generate and send the event (base64 encoded serialized protobuf message)
     char* b64_msg = gen_message(&ce_batch);
-    if(b64_msg) {
-        dc_logEvent(b64_msg, strlen(b64_msg) + 1, kpi_name);
-        free(b64_msg);
-    }
 
     // free all resources
     del_ce_batch(&ce_batch);
     del_event(&e_probe);
+
+    return b64_msg;
 }
+#endif
 
 void wifiRadioAirStatsCallBack(const amxb_bus_ctx_t* bus_ctx, amxb_request_t* req, UNUSED int status,
                                UNUSED void* priv) {
@@ -152,8 +154,8 @@ void wifiRadioAirStatsCallBack(const amxb_bus_ctx_t* bus_ctx, amxb_request_t* re
         if(retval != amxd_status_ok) {
             SAH_TRACEZ_ERROR(ME, "Failed to get %s , Return status = %d", path, retval);
         }
-        amxc_var_add_key(cstring_t, &radio_air_stats, "interface", getRadioWifiName(GETP_CHAR(&ret, "0.0.OperatingFrequencyBand")));
-        amxc_var_add_key(uint32_t, &radio_air_stats, "channel", GETP_UINT32(&ret, "0.0.Channel"));
+        amxc_var_add_key(cstring_t, &radio_air_stats, "Interface", getRadioWifiName(GETP_CHAR(&ret, "0.0.OperatingFrequencyBand")));
+        amxc_var_add_key(uint32_t, &radio_air_stats, "Channel", GETP_UINT32(&ret, "0.0.Channel"));
 
         /* TotalTime = (IntTime) + FreeTime + TxTime +RxTime &  IntTime = ObssTime + NoiseTime */
         snprintf(path, sizeof(path), "%s", radio_key);
@@ -161,25 +163,30 @@ void wifiRadioAirStatsCallBack(const amxb_bus_ctx_t* bus_ctx, amxb_request_t* re
         if(retval != amxd_status_ok) {
             SAH_TRACEZ_ERROR(ME, "Failed to get %s getRadioAirStats, Return status = %d", path, retval);
         }
-        amxc_var_add_key(uint32_t, &radio_air_stats, "txop", 100 - GETP_UINT32(&ret, "0.Load"));
-        amxc_var_add_key(uint32_t, &radio_air_stats, "load", GETP_UINT32(&ret, "0.Load"));
-        amxc_var_add_key(uint32_t, &radio_air_stats, "txtime", GETP_UINT32(&ret, "0.TxTime"));
-        amxc_var_add_key(uint32_t, &radio_air_stats, "rxtime", GETP_UINT32(&ret, "0.RxTime"));
-        amxc_var_add_key(uint32_t, &radio_air_stats, "inttime", GETP_UINT32(&ret, "0.IntTime"));
-        amxc_var_add_key(uint32_t, &radio_air_stats, "freetime", GETP_UINT32(&ret, "0.FreeTime"));
-        amxc_var_add_key(uint32_t, &radio_air_stats, "totaltime", GETP_UINT32(&ret, "0.TotalTime"));
-        amxc_var_add_key(int32_t, &radio_air_stats, "noise", GETP_INT32(&ret, "0.Noise"));
+        amxc_var_add_key(uint32_t, &radio_air_stats, "Txop", 100 - GETP_UINT32(&ret, "0.Load"));
+        amxc_var_add_key(uint32_t, &radio_air_stats, "Load", GETP_UINT32(&ret, "0.Load"));
+        amxc_var_add_key(uint32_t, &radio_air_stats, "TxTime", GETP_UINT32(&ret, "0.TxTime"));
+        amxc_var_add_key(uint32_t, &radio_air_stats, "RxTime", GETP_UINT32(&ret, "0.RxTime"));
+        amxc_var_add_key(uint32_t, &radio_air_stats, "IntTime", GETP_UINT32(&ret, "0.IntTime"));
+        amxc_var_add_key(uint32_t, &radio_air_stats, "FreeTime", GETP_UINT32(&ret, "0.FreeTime"));
+        amxc_var_add_key(uint32_t, &radio_air_stats, "TotalTime", GETP_UINT32(&ret, "0.TotalTime"));
+        amxc_var_add_key(int32_t, &radio_air_stats, "Noise", GETP_INT32(&ret, "0.Noise"));
 
 
-        amxc_var_add_key(uint32_t, &radio_air_stats, "shortpreambleerror", GETP_UINT32(&ret, "0.ShortPreambleErrorPercentage"));
-        amxc_var_add_key(uint32_t, &radio_air_stats, "longpreambleerror", GETP_UINT32(&ret, "0.LongPreambleErrorPercentage"));
+        amxc_var_add_key(uint32_t, &radio_air_stats, "ShortPreambleError", GETP_UINT32(&ret, "0.ShortPreambleErrorPercentage"));
+        amxc_var_add_key(uint32_t, &radio_air_stats, "LongPreambleError", GETP_UINT32(&ret, "0.LongPreambleErrorPercentage"));
 
-        amxc_var_add_key(uint32_t, &radio_air_stats, "glitch", GETP_UINT32(&ret, "0.VendorStats.Glitch"));
-        amxc_var_add_key(uint32_t, &radio_air_stats, "badplcp", GETP_UINT32(&ret, "0.VendorStats.BadPlcp"));
+        amxc_var_add_key(uint32_t, &radio_air_stats, "Glitch", GETP_UINT32(&ret, "0.VendorStats.Glitch"));
+        amxc_var_add_key(uint32_t, &radio_air_stats, "Badplcp", GETP_UINT32(&ret, "0.VendorStats.BadPlcp"));
 
         // amxc_var_dump(&radio_air_stats, STDOUT_FILENO);
 
-        send_RadioAirStats(&radio_air_stats);
+        // Format and send Event
+        char* b64_msg = NULL;
+#ifndef CONFIG_SAH_DATACOLLECT_COLLECTOR_USE_LEGACY_DATA_FORMAT
+        b64_msg = set_RadioAirStats_protobuf_msg(&radio_air_stats);
+#endif
+        send_event("WIFI", "RadioAirStats", &radio_air_stats, b64_msg);
 
         amxc_var_clean(&ret);
         amxc_var_clean(&radio_air_stats);

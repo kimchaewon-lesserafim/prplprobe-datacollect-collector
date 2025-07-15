@@ -158,8 +158,8 @@ int main(int argc, char* argv[]) {
 
     // init events
     init_periodic_event(300, boot_UpTime_event_cb, NULL);
-    init_periodic_event(300, cpu_Top10, NULL);
-    init_periodic_event(300, cpu_Global, NULL);
+    init_periodic_event(300, cpu_Top10_event_cb, NULL);
+    init_periodic_event(300, cpu_Global_event_cb, NULL);
     init_periodic_event(300, memory_Top10_event_cb, NULL);
     init_periodic_event(300, memory_Leak_event_cb, NULL);
     init_periodic_event(300, memory_Global_event_cb, NULL);

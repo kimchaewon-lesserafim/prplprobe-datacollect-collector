@@ -62,6 +62,7 @@
 
 #include <wifi.h>
 #include <debug/sahtrace_macros.h>
+#include "dc_event.h"
 
 #define ME "wifi"
 
@@ -69,8 +70,8 @@ uint32_t scanCountWifi0 = 0;
 uint32_t scanCountWifi1 = 0;
 uint32_t scanCountWifi2 = 0;
 
-
-static void send_Scan(amxc_var_t* data) {
+#ifndef CONFIG_SAH_DATACOLLECT_COLLECTOR_USE_LEGACY_DATA_FORMAT
+static char* set_Scan_protobuf_msg(amxc_var_t* data) {
 
     SAH_TRACEZ_INFO(ME, "Sending wifi Scan data");
     // ---------------- format data
@@ -78,14 +79,14 @@ static void send_Scan(amxc_var_t* data) {
     Kpi__Wifi__V1__WifiScan kpi = KPI__WIFI__V1__WIFI_SCAN__INIT;
 
     // add KPI to protobuf data type
-    kpi.interface = (char*) GET_CHAR(data, "interface");
-    kpi.ssid = (char*) GET_CHAR(data, "ssid");
-    kpi.bssid = (char*) GET_CHAR(data, "bssid");
-    kpi.signalnoiseratio = GET_INT32(data, "signalnoiseratio");
-    kpi.noise = GET_INT32(data, "noise");
-    kpi.signalstrength = GET_INT32(data, "signalstrength");
-    kpi.channel = GET_UINT32(data, "channel");
-    kpi.bandwidth = GET_UINT32(data, "bandwidth");
+    kpi.interface = (char*) GET_CHAR(data, "SCAN");
+    kpi.ssid = (char*) GET_CHAR(data, "SSID");
+    kpi.bssid = (char*) GET_CHAR(data, "BSSID");
+    kpi.signalnoiseratio = GET_INT32(data, "SignalNoiseRatio");
+    kpi.noise = GET_INT32(data, "Noise");
+    kpi.signalstrength = GET_INT32(data, "SignalStrength");
+    kpi.channel = GET_UINT32(data, "Channel");
+    kpi.bandwidth = GET_UINT32(data, "Bandwidth");
 
     // ---------------- encapsulate and send ----------------
     const char* kpi_name = "Wifi";
@@ -112,16 +113,14 @@ static void send_Scan(amxc_var_t* data) {
 
     // generate and send the event (base64 encoded serialized protobuf message)
     char* b64_msg = gen_message(&ce_batch);
-    if(b64_msg) {
-        dc_logEvent(b64_msg, strlen(b64_msg) + 1, kpi_name);
-        free(b64_msg);
-    }
 
     // free all resources
     del_ce_batch(&ce_batch);
     del_event(&e_probe);
-}
 
+    return b64_msg;
+}
+#endif
 void wifiScanCallBack (const amxb_bus_ctx_t* bus_ctx, amxb_request_t* req, UNUSED int status,
                        UNUSED void* priv) {
 
@@ -159,14 +158,14 @@ void wifiScanCallBack (const amxb_bus_ctx_t* bus_ctx, amxb_request_t* req, UNUSE
             bandwidthValue = 2;
         }
 
-        amxc_var_add_key(uint32_t, &scan, "bandwidth", bandwidthValue);
-        amxc_var_add_key(cstring_t, &scan, "bssid", GETP_CHAR(it_var, "BSSID"));
-        amxc_var_add_key(uint32_t, &scan, "channel", GETP_UINT32(it_var, "Channel"));
-        amxc_var_add_key(cstring_t, &scan, "interface", getRadioWifiName(GETP_CHAR(it_var, "OperatingFrequencyBand")));
-        amxc_var_add_key(int32_t, &scan, "noise", GETP_INT32(it_var, "Noise"));
-        amxc_var_add_key(int32_t, &scan, "signalnoiseratio", GETP_INT32(it_var, "SignalStrength") - GETP_UINT64(it_var, "Noise"));
-        amxc_var_add_key(int32_t, &scan, "signalstrength", GETP_INT32(it_var, "SignalStrength"));
-        amxc_var_add_key(cstring_t, &scan, "ssid", GETP_CHAR(it_var, "SSID"));
+        amxc_var_add_key(uint32_t, &scan, "Bandwidth", bandwidthValue);
+        amxc_var_add_key(cstring_t, &scan, "BSSID", GETP_CHAR(it_var, "BSSID"));
+        amxc_var_add_key(uint32_t, &scan, "Channel", GETP_UINT32(it_var, "Channel"));
+        amxc_var_add_key(cstring_t, &scan, "SCAN", getRadioWifiName(GETP_CHAR(it_var, "OperatingFrequencyBand")));
+        amxc_var_add_key(int32_t, &scan, "Noise", GETP_INT32(it_var, "Noise"));
+        amxc_var_add_key(int32_t, &scan, "SignalNoiseRatio", GETP_INT32(it_var, "SignalStrength") - GETP_UINT64(it_var, "Noise"));
+        amxc_var_add_key(int32_t, &scan, "SignalStrength", GETP_INT32(it_var, "SignalStrength"));
+        amxc_var_add_key(cstring_t, &scan, "SSID", GETP_CHAR(it_var, "SSID"));
 
 
         //fetch the ssid scan count for the scan count KPI
@@ -177,8 +176,12 @@ void wifiScanCallBack (const amxb_bus_ctx_t* bus_ctx, amxb_request_t* req, UNUSE
         } else {
             scanCountWifi2++;
         }
-
-        send_Scan(&scan);
+        // Format and send Event
+        char* b64_msg = NULL;
+#ifndef CONFIG_SAH_DATACOLLECT_COLLECTOR_USE_LEGACY_DATA_FORMAT
+        b64_msg = set_Scan_protobuf_msg(&scan);
+#endif
+        send_event("WIFI", "Scan", &scan, b64_msg);
 
         amxc_var_clean(&scan);
     }
@@ -211,16 +214,19 @@ void wifiScanCallBack (const amxb_bus_ctx_t* bus_ctx, amxb_request_t* req, UNUSE
         amxc_var_init(&scan_count);
         amxc_var_set_type(&scan_count, AMXC_VAR_ID_HTABLE);
 
-        amxc_var_add_key(cstring_t, &scan_count, "interface", getRadioWifiName(GETP_CHAR(&ret, "0.0.OperatingFrequencyBand")));
+        amxc_var_add_key(cstring_t, &scan_count, "SCAN", getRadioWifiName(GETP_CHAR(&ret, "0.0.OperatingFrequencyBand")));
         if(!strncmp(getRadioWifiName(GETP_CHAR(&ret, "0.0.OperatingFrequencyBand")), "wifi0", 5)) {
-            amxc_var_add_key(uint32_t, &scan_count, "ssidcount", scanCountWifi0);
+            amxc_var_add_key(uint32_t, &scan_count, "SSIDCount", scanCountWifi0);
         } else if(!strncmp(getRadioWifiName(GETP_CHAR(&ret, "0.0.OperatingFrequencyBand")), "wifi1", 5)) {
-            amxc_var_add_key(uint32_t, &scan_count, "ssidcount", scanCountWifi1);
+            amxc_var_add_key(uint32_t, &scan_count, "SSIDCount", scanCountWifi1);
         } else {
-            amxc_var_add_key(uint32_t, &scan_count, "ssidcount", scanCountWifi2);
+            amxc_var_add_key(uint32_t, &scan_count, "SSIDCount", scanCountWifi2);
         }
-
-        send_ScanCount(&scan_count);
+        char* b64_msg = NULL;
+#ifndef CONFIG_SAH_DATACOLLECT_COLLECTOR_USE_LEGACY_DATA_FORMAT
+        b64_msg = set_ScanCount_protobuf_msg(&scan_count);
+#endif
+        send_event("WIFI", "ScanCount", &scan_count, b64_msg);
         amxc_var_clean(&scan_count);
         amxc_var_clean(&ret);
 

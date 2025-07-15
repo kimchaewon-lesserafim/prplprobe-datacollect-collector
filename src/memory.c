@@ -178,6 +178,43 @@ static char* set_mem_Top10_protobuf_msg(amxc_llist_t* top10_event_list) {
 
     return b64_msg; // free msg
 }
+
+static char* set_memleak_protobuf_msg(amxc_llist_t* memleak_event_list) {
+    // init ce_batch
+    Io__Cloudevents__V1__CloudEventBatch ce_batch = IO__CLOUDEVENTS__V1__CLOUD_EVENT_BATCH__INIT;
+    init_ce_batch(&ce_batch, amxc_llist_size(memleak_event_list));
+
+    b_event_t* ev = NULL;
+    amxc_llist_iterate(llit, memleak_event_list) {
+        ev = amxc_llist_it_get_data(llit, b_event_t, it);
+
+        Prplprobe__Internal__V1__Event e_mem_leak = PRPLPROBE__INTERNAL__V1__EVENT__INIT;
+        init_event(&e_mem_leak, "Meminfopp", "Leak");
+
+        // KPI to recover
+        Kpi__Meminfopp__V1__MeminfoppLeak kpi = KPI__MEMINFOPP__V1__MEMINFOPP_LEAK__INIT;
+
+        kpi.name = (char*) GET_CHAR(&ev->kpi_var, "Name");
+        kpi.pid = GET_UINT32(&ev->kpi_var, "Pid");
+        kpi.used = GET_UINT32(&ev->kpi_var, "Used");
+        kpi.diff = GET_UINT32(&ev->kpi_var, "Diff");
+
+        // Macro to set data to any type of event
+        set_event_data(kpi__meminfopp__v1__meminfopp_leak, e_mem_leak, kpi, TYPE_URL_MEM_LEAK);
+        // Add event to ce_batch
+        add_event_to_batch(&ce_batch, e_mem_leak);
+
+        del_event(&e_mem_leak);
+    }
+
+    // generate and send the event (base64 encoded serialized protobuf message)
+    char* b64_msg = gen_message(&ce_batch);
+
+    // free all resources
+    del_ce_batch(&ce_batch);
+
+    return b64_msg;  // free msg
+}
 #endif
 
 
@@ -386,11 +423,8 @@ static struct proc** check_all_processes(struct proc** processes, int* p_used_si
 
 /* END */
 
-/* Leak */
-
-void memory_Leak_event_cb(amxp_timer_t* timer UNUSED, void* priv UNUSED) {
+static void get_mem_leaks(amxc_llist_t* memleak_event_list) {
     clean_processes(processesLeak, &usedLeakSize);
-
     struct proc** tmp = check_all_processes(processesLeak, &usedLeakSize, &processesLeakSize);
     if(tmp == NULL) {
         SAH_TRACEZ_ERROR(ME, "Cannot browse system process list, giving up KPI report");
@@ -406,44 +440,44 @@ void memory_Leak_event_cb(amxp_timer_t* timer UNUSED, void* priv UNUSED) {
         }
     }
 
-    // init ce_batch
-    Io__Cloudevents__V1__CloudEventBatch ce_batch = IO__CLOUDEVENTS__V1__CLOUD_EVENT_BATCH__INIT;
-    init_ce_batch(&ce_batch, n_leak_processes);
-
     // display top leakers
     for(int i = 0; i < usedLeakSize; i++) {
         int32_t diff = processesLeak[i]->UsedMemory - processesLeak[i]->OldUsedMemory;
         /* Check Blacklist */
         if((processesLeak[i]->OldUsedMemory != -1) && ( diff >= leakThreshold)) {
-            Prplprobe__Internal__V1__Event e_mem_leak = PRPLPROBE__INTERNAL__V1__EVENT__INIT;
-            init_event(&e_mem_leak, "Meminfopp", "Leak");
+            b_event_t* ev = NULL;
+            INIT_APPEND_EVENT(memleak_event_list, ev);
 
-            // KPI to recover
-            Kpi__Meminfopp__V1__MeminfoppLeak kpi = KPI__MEMINFOPP__V1__MEMINFOPP_LEAK__INIT;
-
-            kpi.name = processesLeak[i]->name;
-            kpi.pid = processesLeak[i]->pid;
-            kpi.used = processesLeak[i]->UsedMemory;
-            kpi.diff = diff;
-
-            // Macro to set data to any type of event
-            set_event_data(kpi__meminfopp__v1__meminfopp_leak, e_mem_leak, kpi, TYPE_URL_MEM_LEAK);
-            // Add event to ce_batch
-            add_event_to_batch(&ce_batch, e_mem_leak);
-
-            del_event(&e_mem_leak);
+            amxc_var_add_key(cstring_t, &ev->kpi_var, "Name", processesLeak[i]->name);
+            amxc_var_add_key(uint32_t, &ev->kpi_var, "Pid", processesLeak[i]->pid);
+            amxc_var_add_key(uint32_t, &ev->kpi_var, "Used", processesLeak[i]->UsedMemory);
+            amxc_var_add_key(uint32_t, &ev->kpi_var, "Diff", diff);
+            amxc_var_add_key(uint32_t, &ev->kpi_var, "DiffPercent", (diff / processesLeak[i]->UsedMemory) * 100);
         }
     }
+}
 
-    // generate and send the event (base64 encoded serialized protobuf message)
-    char* b64_msg = gen_message(&ce_batch);
-    if(b64_msg) {
-        dc_logEvent(b64_msg, strlen(b64_msg) + 1, "MEMINFOPP");
-        free(b64_msg);
-    }
+/* Leak */
 
-    // free all resources
-    del_ce_batch(&ce_batch);
+void memory_Leak_event_cb(amxp_timer_t* timer UNUSED, void* priv UNUSED) {
+    SAH_TRACEZ_INFO(ME, "Memory Leak cb");
+
+    // Initialize batch event list
+    amxc_llist_t memleak_event_list;
+    init_batch_event_list(&memleak_event_list);
+
+    // retrieve KPIs
+    get_mem_leaks(&memleak_event_list);
+
+    // Format and send Event
+    char* b64_msg = NULL;
+#ifndef CONFIG_SAH_DATACOLLECT_COLLECTOR_USE_LEGACY_DATA_FORMAT
+    b64_msg = set_memleak_protobuf_msg(&memleak_event_list);
+#endif
+    send_batch_event("MEMINFOPP", "Leak", &memleak_event_list, b64_msg);
+
+    // delete batch event list
+    del_batch_event_list(&memleak_event_list);
 }
 
 /* END */

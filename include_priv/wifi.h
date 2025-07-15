@@ -88,7 +88,7 @@ void wifiInterfaceStatsCallBack(const amxb_bus_ctx_t* bus_ctx, amxb_request_t* r
 void wifiRadioCallBack(const amxb_bus_ctx_t* bus_ctx, amxb_request_t* req, int status, void* priv);
 void wifiRadioAirStatsCallBack(const amxb_bus_ctx_t* bus_ctx, amxb_request_t* req, int status, void* priv);
 void wifiStationStatsCallBack(const amxb_bus_ctx_t* bus_ctx, amxb_request_t* req, int status, void* priv);
-void send_ScanCount(amxc_var_t* data);
+char* set_ScanCount_protobuf_msg(amxc_var_t* data);
 
 #ifdef __cplusplus
 }

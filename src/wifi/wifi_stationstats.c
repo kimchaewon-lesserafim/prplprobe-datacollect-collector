@@ -62,52 +62,54 @@
 
 #include <wifi.h>
 #include <debug/sahtrace_macros.h>
+#include "dc_event.h"
 
 #define ME "wifi"
 
-static void send_StationStats(amxc_var_t* data) {
+#ifndef CONFIG_SAH_DATACOLLECT_COLLECTOR_USE_LEGACY_DATA_FORMAT
+static char* set_StationStats_protobuf_msg(amxc_var_t* data) {
     SAH_TRACEZ_INFO(ME, "Sending wifi StationStats data");
     // ---------------- format data
     // KPI to recover
     Kpi__Wifi__V1__WifiStationStats kpi = KPI__WIFI__V1__WIFI_STATION_STATS__INIT;
 
     // add KPI to protobuf data type
-    kpi.active = GET_BOOL(data, "active");
-    kpi.interface = (char*) GET_CHAR(data, "interface");
-    kpi.flag = (char*) GET_CHAR(data, "flag");
-    kpi.vapmode = (char*) GET_CHAR(data, "vapmode");
-    kpi.hotspottype = (char*) GET_CHAR(data, "hotspottype");
-    kpi.macaddress = (char*) GET_CHAR(data, "macaddress");
-    kpi.authenticationstate = GET_BOOL(data, "authenticationstate");
-    kpi.devicepriority = GET_UINT32(data, "devicepriority");
-    kpi.devicetype = (char*) GET_CHAR(data, "devicetype");
-    kpi.downlinkmcs = GET_UINT32(data, "downlinkmcs");
-    kpi.downlinkshortguard = GET_UINT32(data, "downlinkshortguard");
-    kpi.inactive = GET_UINT32(data, "inactive");
-    kpi.lastdatadownlinkrate = GET_UINT32(data, "lastdatadownlinkrate");
-    kpi.lastdatauplinkrate = GET_UINT32(data, "lastdatauplinkrate");
-    kpi.mode = (char*) GET_CHAR(data, "mode");
-    kpi.noise = GET_INT32(data, "noise");
+    kpi.active = GET_BOOL(data, "Active");
+    kpi.interface = (char*) GET_CHAR(data, "Interface");
+    kpi.flag = (char*) GET_CHAR(data, "Flag");
+    kpi.vapmode = (char*) GET_CHAR(data, "VAPMode");
+    kpi.hotspottype = (char*) GET_CHAR(data, "HotspotType");
+    kpi.macaddress = (char*) GET_CHAR(data, "MACAddress");
+    kpi.authenticationstate = GET_BOOL(data, "AuthenticationState");
+    kpi.devicepriority = GET_UINT32(data, "DevicePriority");
+    kpi.devicetype = (char*) GET_CHAR(data, "DeviceType");
+    kpi.downlinkmcs = GET_UINT32(data, "DownlinkMCS");
+    kpi.downlinkshortguard = GET_UINT32(data, "DownlinkShortGuard");
+    kpi.inactive = GET_UINT32(data, "Inactive");
+    kpi.lastdatadownlinkrate = GET_UINT32(data, "LastDataDownlinkRate");
+    kpi.lastdatauplinkrate = GET_UINT32(data, "LastDataUplinkRate");
+    kpi.mode = (char*) GET_CHAR(data, "Mode");
+    kpi.noise = GET_INT32(data, "Noise");
 
-    kpi.rxretrans = GET_UINT32(data, "rxretrans");
-    kpi.txretrans = GET_UINT32(data, "txretrans");
+    kpi.rxretrans = GET_UINT32(data, "Rx_Retransmissions");
+    kpi.txretrans = GET_UINT32(data, "Tx_Retransmissions");
 
-    kpi.rxbytes = GET_UINT64(data, "rxbytes");
-    kpi.txbytes = GET_UINT64(data, "txbytes");
-    kpi.rxpacketcount = GET_UINT32(data, "rxpacketcount");
-    kpi.txpacketcount = GET_UINT32(data, "txpacketcount");
-    kpi.signalnoiseratio = GET_INT32(data, "signalnoiseratio");
-    kpi.uplinkis40mhz = GET_UINT32(data, "uplinkis40mhz");
-    kpi.uplinkmcs = GET_UINT32(data, "uplinkmcs");
-    kpi.uplinkshortguard = GET_UINT32(data, "uplinkshortguard");
-    kpi.maxbandwidthsupported = (char*) GET_CHAR(data, "maxbandwidthsupported");
-    kpi.maxdownlinkratereached = GET_UINT32(data, "maxdownlinkratereached");
-    kpi.maxdownlinkratesupported = GET_UINT32(data, "maxdownlinkratesupported");
-    kpi.maxrxspatialstreamssupported = GET_UINT32(data, "maxrxspatialstreamssupported");
-    kpi.signalstrength = GET_INT32(data, "signalstrength");
-    kpi.averagesignalstrength = GET_INT32(data, "averagesignalstrength");
+    kpi.rxbytes = GET_UINT64(data, "RxBytes");
+    kpi.txbytes = GET_UINT64(data, "TxBytes");
+    kpi.rxpacketcount = GET_UINT32(data, "RxPacketCount");
+    kpi.txpacketcount = GET_UINT32(data, "TxPacketCount");
+    kpi.signalnoiseratio = GET_INT32(data, "SignalNoiseRatio");
+    kpi.uplinkis40mhz = GET_UINT32(data, "UplinkIs40mhz");
+    kpi.uplinkmcs = GET_UINT32(data, "UplinkMCS");
+    kpi.uplinkshortguard = GET_UINT32(data, "UplinkShortGuard");
+    kpi.maxbandwidthsupported = (char*) GET_CHAR(data, "MaxBandwidthSupported");
+    kpi.maxdownlinkratereached = GET_UINT32(data, "MaxDownlinkRateReached");
+    kpi.maxdownlinkratesupported = GET_UINT32(data, "MaxDownlinkRateSupported");
+    kpi.maxrxspatialstreamssupported = GET_UINT32(data, "MaxRxSpatialStreamsSupported");
+    kpi.signalstrength = GET_INT32(data, "SignalStrength");
+    kpi.averagesignalstrength = GET_INT32(data, "AverageSignalStrength");
 
-    amxc_llist_t* csv_list = amxc_var_dyncast(amxc_llist_t, GET_ARG(data, "signalstrengthbychain"));
+    amxc_llist_t* csv_list = amxc_var_dyncast(amxc_llist_t, GET_ARG(data, "SignalStrengthByChain"));
     kpi.signalstrengthbychain = (double*) calloc(amxc_llist_size(csv_list), sizeof(double));
     kpi.n_signalstrengthbychain = 0;
 
@@ -119,6 +121,7 @@ static void send_StationStats(amxc_var_t* data) {
     // ---------------- encapsulate and send ----------------
     const char* kpi_name = "Wifi";
     const char* kpi_type = "StationStats";
+
     char kpi_url[100];
     snprintf(kpi_url, sizeof(kpi_url), "%s%s", TYPE_URL, kpi_type);
 
@@ -140,10 +143,6 @@ static void send_StationStats(amxc_var_t* data) {
 
     // generate and send the event (base64 encoded serialized protobuf message)
     char* b64_msg = gen_message(&ce_batch);
-    if(b64_msg) {
-        dc_logEvent(b64_msg, strlen(b64_msg) + 1, kpi_name);
-        free(b64_msg);
-    }
 
     // free all resources
     del_ce_batch(&ce_batch);
@@ -151,7 +150,10 @@ static void send_StationStats(amxc_var_t* data) {
 
     // ---------------- Clean data struct ----------------
     free(kpi.signalstrengthbychain);
+
+    return b64_msg;
 }
+#endif
 
 void wifiStationStatsCallBack (const amxb_bus_ctx_t* bus_ctx, amxb_request_t* req, UNUSED int status,
                                UNUSED void* priv) {
@@ -191,46 +193,49 @@ void wifiStationStatsCallBack (const amxb_bus_ctx_t* bus_ctx, amxb_request_t* re
             amxc_var_init(&station_stats);
             amxc_var_set_type(&station_stats, AMXC_VAR_ID_HTABLE);
 
-            amxc_var_add_key(cstring_t, &station_stats, "flag", "VAP");
+            amxc_var_add_key(cstring_t, &station_stats, "Flag", "VAP");
 
-            amxc_var_add_key(bool, &station_stats, "active", GETP_BOOL(it_var_get, "Active"));
-            amxc_var_add_key(cstring_t, &station_stats, "interface", interface);
-            amxc_var_add_key(cstring_t, &station_stats, "vapmode", "Undefined");
-            amxc_var_add_key(cstring_t, &station_stats, "hotspottype", "Undefined");
-            amxc_var_add_key(cstring_t, &station_stats, "macaddress", GETP_CHAR(it_var_get, "MACAddress"));
-            amxc_var_add_key(bool, &station_stats, "authenticationstate", GETP_BOOL(it_var_get, "AuthenticationState"));
-            amxc_var_add_key(uint32_t, &station_stats, "devicepriority", GETP_UINT32(it_var_get, "DevicePriority"));
-            amxc_var_add_key(cstring_t, &station_stats, "devicetype", GETP_CHAR(it_var_get, "DeviceType"));
-            amxc_var_add_key(uint32_t, &station_stats, "downlinkmcs", GETP_UINT32(it_var_get, "DownlinkMCS"));
-            amxc_var_add_key(uint32_t, &station_stats, "downlinkshortguard", GETP_UINT32(it_var_get, "DownlinkShortGuard"));
-            amxc_var_add_key(uint32_t, &station_stats, "inactive", GETP_UINT32(it_var_get, "Inactive"));
-            amxc_var_add_key(uint32_t, &station_stats, "lastdatadownlinkrate", GETP_UINT32(it_var_get, "LastDataDownlinkRate"));
-            amxc_var_add_key(uint32_t, &station_stats, "lastdatauplinkrate", GETP_UINT32(it_var_get, "LastDataUplinkRate"));
-            amxc_var_add_key(cstring_t, &station_stats, "mode", "Unknown");
-            amxc_var_add_key(int32_t, &station_stats, "noise", GETP_INT32(it_var_get, "Noise"));
+            amxc_var_add_key(bool, &station_stats, "Active", GETP_BOOL(it_var_get, "Active"));
+            amxc_var_add_key(cstring_t, &station_stats, "Interface", interface);
+            amxc_var_add_key(cstring_t, &station_stats, "VAPMode", "Undefined");
+            amxc_var_add_key(cstring_t, &station_stats, "HotspotType", "Undefined");
+            amxc_var_add_key(cstring_t, &station_stats, "MACAddress", GETP_CHAR(it_var_get, "MACAddress"));
+            amxc_var_add_key(bool, &station_stats, "AuthenticationState", GETP_BOOL(it_var_get, "AuthenticationState"));
+            amxc_var_add_key(uint32_t, &station_stats, "DevicePriority", GETP_UINT32(it_var_get, "DevicePriority"));
+            amxc_var_add_key(cstring_t, &station_stats, "DeviceType", GETP_CHAR(it_var_get, "DeviceType"));
+            amxc_var_add_key(uint32_t, &station_stats, "DownlinkMCS", GETP_UINT32(it_var_get, "DownlinkMCS"));
+            amxc_var_add_key(uint32_t, &station_stats, "DownlinkShortGuard", GETP_UINT32(it_var_get, "DownlinkShortGuard"));
+            amxc_var_add_key(uint32_t, &station_stats, "Inactive", GETP_UINT32(it_var_get, "Inactive"));
+            amxc_var_add_key(uint32_t, &station_stats, "LastDataDownlinkRate", GETP_UINT32(it_var_get, "LastDataDownlinkRate"));
+            amxc_var_add_key(uint32_t, &station_stats, "LastDataUplinkRate", GETP_UINT32(it_var_get, "LastDataUplinkRate"));
+            amxc_var_add_key(cstring_t, &station_stats, "Mode", "Unknown");
+            amxc_var_add_key(int32_t, &station_stats, "Noise", GETP_INT32(it_var_get, "Noise"));
 
-            amxc_var_add_key(uint32_t, &station_stats, "rxretrans", GETP_UINT32(it_var_get, "Rx_Retransmissions"));
-            amxc_var_add_key(uint32_t, &station_stats, "txretrans", GETP_UINT32(it_var_get, "Tx_Retransmissions"));
+            amxc_var_add_key(uint32_t, &station_stats, "Rx_Retransmissions", GETP_UINT32(it_var_get, "Rx_Retransmissions"));
+            amxc_var_add_key(uint32_t, &station_stats, "Tx_Retransmissions", GETP_UINT32(it_var_get, "Tx_Retransmissions"));
 
-            amxc_var_add_key(uint64_t, &station_stats, "rxbytes", GETP_UINT64(it_var_get, "RxBytes"));
-            amxc_var_add_key(uint64_t, &station_stats, "txbytes", GETP_UINT64(it_var_get, "TxBytes"));
-            amxc_var_add_key(uint32_t, &station_stats, "rxpacketcount", GETP_UINT32(it_var_get, "RxPacketCount"));
-            amxc_var_add_key(uint32_t, &station_stats, "txpacketcount", GETP_UINT32(it_var_get, "TxPacketCount"));
-            amxc_var_add_key(int32_t, &station_stats, "signalnoiseratio", GETP_INT32(it_var_get, "SignalNoiseRatio"));
-            amxc_var_add_key(uint32_t, &station_stats, "uplinkis40mhz", 0);
-            amxc_var_add_key(uint32_t, &station_stats, "uplinkmcs", GETP_UINT32(it_var_get, "UplinkMCS"));
-            amxc_var_add_key(uint32_t, &station_stats, "uplinkshortguard", GETP_UINT32(it_var_get, "UplinkShortGuard"));
-            amxc_var_add_key(cstring_t, &station_stats, "maxbandwidthsupported", GETP_CHAR(it_var_get, "MaxBandwidthSupported"));
-            amxc_var_add_key(uint32_t, &station_stats, "maxdownlinkratereached", GETP_UINT32(it_var_get, "MaxDownlinkRateReached"));
-            amxc_var_add_key(uint32_t, &station_stats, "maxdownlinkratesupported", GETP_UINT32(it_var_get, "MaxDownlinkRateSupported"));
-            amxc_var_add_key(uint32_t, &station_stats, "maxrxspatialstreamssupported", GETP_UINT32(it_var_get, "MaxRxSpatialStreamsSupported"));
-            amxc_var_add_key(int32_t, &station_stats, "signalstrength", GETP_INT32(it_var_get, "SignalStrength"));
-            amxc_var_add_key(int32_t, &station_stats, "averagesignalstrength", GETP_INT32(it_var_get, "AvgSignalStrength"));
-            amxc_var_add_key(cstring_t, &station_stats, "signalstrengthbychain", GETP_CHAR(it_var_get, "SignalStrengthByChain"));
+            amxc_var_add_key(uint64_t, &station_stats, "RxBytes", GETP_UINT64(it_var_get, "RxBytes"));
+            amxc_var_add_key(uint64_t, &station_stats, "TxBytes", GETP_UINT64(it_var_get, "TxBytes"));
+            amxc_var_add_key(uint32_t, &station_stats, "RxPacketCount", GETP_UINT32(it_var_get, "RxPacketCount"));
+            amxc_var_add_key(uint32_t, &station_stats, "TxPacketCount", GETP_UINT32(it_var_get, "TxPacketCount"));
+            amxc_var_add_key(int32_t, &station_stats, "SignalNoiseRatio", GETP_INT32(it_var_get, "SignalNoiseRatio"));
+            amxc_var_add_key(uint32_t, &station_stats, "UplinkIs40mhz", 0);
+            amxc_var_add_key(uint32_t, &station_stats, "UplinkMCS", GETP_UINT32(it_var_get, "UplinkMCS"));
+            amxc_var_add_key(uint32_t, &station_stats, "UplinkShortGuard", GETP_UINT32(it_var_get, "UplinkShortGuard"));
+            amxc_var_add_key(cstring_t, &station_stats, "MaxBandwidthSupported", GETP_CHAR(it_var_get, "MaxBandwidthSupported"));
+            amxc_var_add_key(uint32_t, &station_stats, "MaxDownlinkRateReached", GETP_UINT32(it_var_get, "MaxDownlinkRateSupported"));
+            amxc_var_add_key(uint32_t, &station_stats, "MaxRxSpatialStreamsSupported", GETP_UINT32(it_var_get, "MaxRxSpatialStreamsSupported"));
+            amxc_var_add_key(int32_t, &station_stats, "SignalStrength", GETP_INT32(it_var_get, "SignalStrength"));
+            amxc_var_add_key(int32_t, &station_stats, "AverageSignalStrength", GETP_INT32(it_var_get, "AvgSignalStrength"));
+            amxc_var_add_key(cstring_t, &station_stats, "SignalStrengthByChain", GETP_CHAR(it_var_get, "SignalStrengthByChain"));
 
             amxc_var_dump(&station_stats, STDOUT_FILENO);
 
-            send_StationStats(&station_stats);
+            char* b64_msg = NULL;
+#ifndef CONFIG_SAH_DATACOLLECT_COLLECTOR_USE_LEGACY_DATA_FORMAT
+            b64_msg = set_StationStats_protobuf_msg(&station_stats);
+#endif
+            send_event("WIFI", "MACStation", &station_stats, b64_msg);
 
             amxc_var_clean(&station_stats);
         }

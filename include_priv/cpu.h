@@ -80,7 +80,7 @@
 
 void cpu_cleanup(void);
 void cpu_init(void);
-void cpu_Top10(amxp_timer_t* timer UNUSED, void* priv UNUSED);
-void cpu_Global(amxp_timer_t* timer UNUSED, void* priv UNUSED);
+void cpu_Top10_event_cb(amxp_timer_t* timer UNUSED, void* priv UNUSED);
+void cpu_Global_event_cb(amxp_timer_t* timer UNUSED, void* priv UNUSED);
 
 #endif  /* _CPU_H */

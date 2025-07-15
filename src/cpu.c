@@ -61,6 +61,7 @@
 ****************************************************************************/
 
 #include <cpu.h>
+#include "dc_event.h"
 
 #define PROC_DIR "/proc_host/proc/"
 #define CPU_PATH PROC_DIR "/stat"
@@ -316,9 +317,87 @@ static void removeChar(char* str, char garbage) {
 #define TYPE_URL_CPUPP_TOP10 "type.googleapis.com/kpi.cpupp.v1.CpuppTop10"
 #define TYPE_URL_CPU_GLOBAL "type.googleapis.com/kpi.cpu.v1.CpuGlobal"
 
-/* Top10 */
+#ifndef CONFIG_SAH_DATACOLLECT_COLLECTOR_USE_LEGACY_DATA_FORMAT
+static char* set_cpu_Global_protobuf_msg(amxc_var_t* kpi_var) {
+    // init ce_batch (of size 10 for Cpu Top10)
+    Io__Cloudevents__V1__CloudEventBatch ce_batch = IO__CLOUDEVENTS__V1__CLOUD_EVENT_BATCH__INIT;
+    init_ce_batch(&ce_batch, 1);
 
-void cpu_Top10(amxp_timer_t* timer UNUSED, void* priv UNUSED) {
+    Prplprobe__Internal__V1__Event e_cpu_global = PRPLPROBE__INTERNAL__V1__EVENT__INIT;
+    init_event(&e_cpu_global, "Cpu", "Global");
+
+    // KPI to recover
+    Kpi__Cpu__V1__CpuGlobal kpi = KPI__CPU__V1__CPU_GLOBAL__INIT;
+
+    kpi.cpu_user = GET_UINT32(kpi_var, "CPU_user");
+    kpi.cpu_nice = GET_UINT32(kpi_var, "CPU_nice");
+    kpi.cpu_system = GET_UINT32(kpi_var, "CPU_system");
+    kpi.cpu_idle = GET_UINT32(kpi_var, "CPU_idle");
+    kpi.cpu_iowait = GET_UINT32(kpi_var, "CPU_iowait");
+    kpi.cpu_irq = GET_UINT32(kpi_var, "CPU_irq");
+    kpi.cpu_softirq = GET_UINT32(kpi_var, "CPU_softirq");
+    kpi.cpu_steal_time = GET_UINT32(kpi_var, "CPU_steal_time");
+    kpi.cpu_guest_system = GET_UINT32(kpi_var, "CPU_guest_system");
+
+    // Macro to set data to any type of event
+    set_event_data(kpi__cpu__v1__cpu_global, e_cpu_global, kpi, TYPE_URL_CPU_GLOBAL);
+
+    // Add event to ce_batch
+    add_event_to_batch(&ce_batch, e_cpu_global);
+
+    // generate and send the event (base64 encoded serialized protobuf message)
+    char* b64_msg = gen_message(&ce_batch);
+
+    // free all resources
+    del_event(&e_cpu_global);
+    del_ce_batch(&ce_batch);
+
+    return b64_msg;
+}
+
+static char* set_cpu_Top10_protobuf_msg(amxc_llist_t* top10_cpu_event_list) {
+    // init ce_batch (of size 10 for Cpu Top10)
+    Io__Cloudevents__V1__CloudEventBatch ce_batch = IO__CLOUDEVENTS__V1__CLOUD_EVENT_BATCH__INIT;
+    init_ce_batch(&ce_batch, amxc_llist_size(top10_cpu_event_list));
+
+    b_event_t* ev = NULL;
+    amxc_llist_iterate(llit, top10_cpu_event_list) {
+        ev = amxc_llist_it_get_data(llit, b_event_t, it);
+
+        Prplprobe__Internal__V1__Event e_cpupp_top10 = PRPLPROBE__INTERNAL__V1__EVENT__INIT;
+        init_event(&e_cpupp_top10, "Cpupp", "Top10");
+
+        // KPI to recover
+        Kpi__Cpupp__V1__CpuppTop10 kpi = KPI__CPUPP__V1__CPUPP_TOP10__INIT;
+
+        kpi.rank = GET_UINT32(&ev->kpi_var, "Rank");
+        kpi.name = (char*) GET_CHAR(&ev->kpi_var, "Name");
+        kpi.pid = GET_UINT32(&ev->kpi_var, "Pid");
+        kpi.systemtimeticks = GET_UINT32(&ev->kpi_var, "SystemTimeTicks");
+        kpi.usertimeticks = GET_UINT32(&ev->kpi_var, "UserTimeTicks");
+        kpi.percentagecpu = GET_UINT32(&ev->kpi_var, "PercentageCpu");
+
+        // Macro to set data to any type of event
+        set_event_data(kpi__cpupp__v1__cpupp_top10, e_cpupp_top10, kpi, TYPE_URL_CPUPP_TOP10);
+
+        // Add event to ce_batch
+        add_event_to_batch(&ce_batch, e_cpupp_top10);
+
+        del_event(&e_cpupp_top10);
+    }
+
+    // generate and send the event (base64 encoded serialized protobuf message)
+    char* b64_msg = gen_message(&ce_batch);
+
+    // free all resources
+    del_ce_batch(&ce_batch);
+
+    return b64_msg;  // free msg
+}
+#endif
+
+/* Top10 */
+static void get_cpu_Top10(amxc_llist_t* top10_cpu_event_list) {
     clean_processes();
 
     struct proc** tmp = check_all_processes();
@@ -366,10 +445,6 @@ void cpu_Top10(amxp_timer_t* timer UNUSED, void* priv UNUSED) {
         topnb = used_size;
     }
 
-    // init ce_batch (of size 10 for Cpu Top10)
-    Io__Cloudevents__V1__CloudEventBatch ce_batch = IO__CLOUDEVENTS__V1__CLOUD_EVENT_BATCH__INIT;
-    init_ce_batch(&ce_batch, topnb);
-
     for(int i = 0; i < topnb; i++) {
         if(!processes[i]) {
             continue;
@@ -380,46 +455,48 @@ void cpu_Top10(amxp_timer_t* timer UNUSED, void* priv UNUSED) {
         removeChar(name, '(');
         removeChar(name, ')');
 
-        Prplprobe__Internal__V1__Event e_cpupp_top10 = PRPLPROBE__INTERNAL__V1__EVENT__INIT;
-        init_event(&e_cpupp_top10, "Cpupp", "Top10");
+        b_event_t* ev = NULL;
+        INIT_APPEND_EVENT(top10_cpu_event_list, ev);
 
-        // KPI to recover
-        Kpi__Cpupp__V1__CpuppTop10 kpi = KPI__CPUPP__V1__CPUPP_TOP10__INIT;
-
-        // add KPI to protobuf data type
-        kpi.rank = i + 1;
-        kpi.name = name;
-        kpi.pid = processes[i]->pid;
-        kpi.systemtimeticks = processes[i]->ratio_system;
-        kpi.usertimeticks = processes[i]->ratio_user;
-        kpi.percentagecpu = process_percentage;
-
-        // Macro to set data to any type of event
-        set_event_data(kpi__cpupp__v1__cpupp_top10, e_cpupp_top10, kpi, TYPE_URL_CPUPP_TOP10);
-
-        // Add event to ce_batch
-        add_event_to_batch(&ce_batch, e_cpupp_top10);
+        // add data to the kpi_var
+        amxc_var_add_key(uint32_t, &ev->kpi_var, "Rank", i + 1);
+        amxc_var_add_key(cstring_t, &ev->kpi_var, "Name", name);
+        amxc_var_add_key(uint32_t, &ev->kpi_var, "Pid", processes[i]->pid);
+        amxc_var_add_key(uint32_t, &ev->kpi_var, "SystemTimeTicks", processes[i]->ratio_system);
+        amxc_var_add_key(uint32_t, &ev->kpi_var, "UserTimeTicks", processes[i]->ratio_user);
+        amxc_var_add_key(uint32_t, &ev->kpi_var, "PercentageCpu", process_percentage);
 
         free(name);
-        del_event(&e_cpupp_top10);
-    }
 
-    // generate and send the event (base64 encoded serialized protobuf message)
-    char* b64_msg = gen_message(&ce_batch);
-    if(b64_msg) {
-        dc_logEvent(b64_msg, strlen(b64_msg) + 1, "CPUPP");
-        free(b64_msg);
     }
+}
 
-    // free all resources
-    del_ce_batch(&ce_batch);
+void cpu_Top10_event_cb(amxp_timer_t* timer UNUSED, void* priv UNUSED) {
+    SAH_TRACEZ_INFO(ME, "Cpu Top10 cb");
+
+    // Initialize batch event list
+    amxc_llist_t top10_cpu_event_list;
+    init_batch_event_list(&top10_cpu_event_list);
+
+    // retrieve KPIs
+    get_cpu_Top10(&top10_cpu_event_list);
+
+    // Format and send Event
+    char* b64_msg = NULL;
+#ifndef CONFIG_SAH_DATACOLLECT_COLLECTOR_USE_LEGACY_DATA_FORMAT
+    b64_msg = set_cpu_Top10_protobuf_msg(&top10_cpu_event_list);
+#endif
+    send_batch_event("CPU", "Top10", &top10_cpu_event_list, b64_msg);
+
+    // delete batch event list
+    del_batch_event_list(&top10_cpu_event_list);
 }
 
 /* END */
 
 /* Global */
 
-void cpu_Global(amxp_timer_t* timer UNUSED, void* priv UNUSED) {
+static void get_cpu_Global(amxc_var_t* kpi_var) {
 
     FILE* fileSource = fopen(CPU_PATH, "r");
     if(!fileSource) {
@@ -452,46 +529,39 @@ void cpu_Global(amxp_timer_t* timer UNUSED, void* priv UNUSED) {
     }
     cputotal = cputotal / 100;
 
-    // init ce_batch (of size 10 for Cpu Top10)
-    Io__Cloudevents__V1__CloudEventBatch ce_batch = IO__CLOUDEVENTS__V1__CLOUD_EVENT_BATCH__INIT;
-    init_ce_batch(&ce_batch, 1);
+    amxc_var_add_key(uint64_t, kpi_var, "CPU_user", cpuload_element_ratio[0] / cputotal);
+    amxc_var_add_key(uint64_t, kpi_var, "CPU_nice", cpuload_element_ratio[1] / cputotal);
+    amxc_var_add_key(uint64_t, kpi_var, "CPU_system", cpuload_element_ratio[2] / cputotal);
+    amxc_var_add_key(uint64_t, kpi_var, "CPU_idle", cpuload_element_ratio[3] / cputotal);
+    amxc_var_add_key(uint64_t, kpi_var, "CPU_iowait", cpuload_element_ratio[4] / cputotal);
+    amxc_var_add_key(uint64_t, kpi_var, "CPU_irq", cpuload_element_ratio[5] / cputotal);
+    amxc_var_add_key(uint64_t, kpi_var, "CPU_softirq", cpuload_element_ratio[6] / cputotal);
+    amxc_var_add_key(uint64_t, kpi_var, "CPU_steal_time", cpuload_element_ratio[7] / cputotal);
+    amxc_var_add_key(uint64_t, kpi_var, "CPU_guest_system", cpuload_element_ratio[8] / cputotal);
 
-    Prplprobe__Internal__V1__Event e_cpu_global = PRPLPROBE__INTERNAL__V1__EVENT__INIT;
-    init_event(&e_cpu_global, "Cpu", "Global");
+}
 
-    // KPI to recover
-    Kpi__Cpu__V1__CpuGlobal kpi = KPI__CPU__V1__CPU_GLOBAL__INIT;
+void cpu_Global_event_cb(amxp_timer_t* timer UNUSED, void* priv UNUSED) {
+    SAH_TRACEZ_INFO(ME, "Cpu Global cb");
+    // Initialize var to contain the KPIs
+    INIT_VAR_ID_HTABLE(kpi_var);
 
-    kpi.cpu_user = cpuload_element_ratio[0] / cputotal;
-    kpi.cpu_nice = cpuload_element_ratio[1] / cputotal;
-    kpi.cpu_system = cpuload_element_ratio[2] / cputotal;
-    kpi.cpu_idle = cpuload_element_ratio[3] / cputotal;
-    kpi.cpu_iowait = cpuload_element_ratio[4] / cputotal;
-    kpi.cpu_irq = cpuload_element_ratio[5] / cputotal;
-    kpi.cpu_softirq = cpuload_element_ratio[6] / cputotal;
-    kpi.cpu_steal_time = cpuload_element_ratio[7] / cputotal;
-    kpi.cpu_guest_system = cpuload_element_ratio[8] / cputotal;
+    // retrieve KPIs
+    get_cpu_Global(&kpi_var);
 
-    // Macro to set data to any type of event
-    set_event_data(kpi__cpu__v1__cpu_global, e_cpu_global, kpi, TYPE_URL_CPU_GLOBAL);
+    // Format and send Event
+    char* b64_msg = NULL;
+#ifndef CONFIG_SAH_DATACOLLECT_COLLECTOR_USE_LEGACY_DATA_FORMAT
+    b64_msg = set_cpu_Global_protobuf_msg(&kpi_var);
+#endif
+    send_event("CPU", "Global", &kpi_var, b64_msg);
 
-    // Add event to ce_batch
-    add_event_to_batch(&ce_batch, e_cpu_global);
-
-    del_event(&e_cpu_global);
-
-    // generate and send the event (base64 encoded serialized protobuf message)
-    char* b64_msg = gen_message(&ce_batch);
-    if(b64_msg) {
-        dc_logEvent(b64_msg, strlen(b64_msg) + 1, "CPU");
-        free(b64_msg);
-    }
-
-    // free all resources
-    del_ce_batch(&ce_batch);
+    CLEAN_VAR_ID_HTABLE(kpi_var);
 }
 
 /* END */
+
+
 
 void cpu_cleanup(void) {
     reset_all_processes();

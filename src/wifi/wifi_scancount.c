@@ -63,16 +63,16 @@
 #include <wifi.h>
 
 #define ME "wifi"
-
-void send_ScanCount(amxc_var_t* data) {
+#ifndef CONFIG_SAH_DATACOLLECT_COLLECTOR_USE_LEGACY_DATA_FORMAT
+char* set_ScanCount_protobuf_msg(amxc_var_t* data) {
     SAH_TRACEZ_INFO(ME, "Sending wifi ScanCount data");
     // ---------------- format data
     // KPI to recover
     Kpi__Wifi__V1__WifiScanCount kpi = KPI__WIFI__V1__WIFI_SCAN_COUNT__INIT;
 
     // add KPI to protobuf data type
-    kpi.interface = (char*) GET_CHAR(data, "interface");
-    kpi.ssidcount = GET_UINT32(data, "ssidcount");
+    kpi.interface = (char*) GET_CHAR(data, "SCAN");
+    kpi.ssidcount = GET_UINT32(data, "SSIDCount");
 
 
     // ---------------- encapsulate and send ----------------
@@ -99,12 +99,11 @@ void send_ScanCount(amxc_var_t* data) {
 
     // generate and send the event (base64 encoded serialized protobuf message)
     char* b64_msg = gen_message(&ce_batch);
-    if(b64_msg) {
-        dc_logEvent(b64_msg, strlen(b64_msg) + 1, kpi_name);
-        free(b64_msg);
-    }
 
     // free all resources
     del_ce_batch(&ce_batch);
     del_event(&e_probe);
+
+    return b64_msg;
 }
+#endif
