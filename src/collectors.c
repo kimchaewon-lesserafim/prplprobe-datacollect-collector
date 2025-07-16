@@ -163,13 +163,14 @@ int main(int argc, char* argv[]) {
     init_periodic_event(300, memory_Top10_event_cb, NULL);
     init_periodic_event(300, memory_Leak_event_cb, NULL);
     init_periodic_event(300, memory_Global_event_cb, NULL);
+    // TODO: Fix issue networkmap cb fails to send events if called after WiFi cb
+    init_periodic_event(300, networkmap_Topology_event_cb, NULL);
     init_periodic_event(300, wifi_InterfaceStats, (void*) "Radio");
     init_periodic_event(300, wifi_InterfaceStats, (void*) "SSID");
     init_periodic_event(300, wifi_Radio, NULL);
     init_periodic_event(300, wifi_RadioAirStats, NULL);
     init_periodic_event(300, wifi_Scan, NULL);
     init_periodic_event(300, wifi_StationStats, NULL);
-    init_periodic_event(300, network_Map, NULL);
 
     // start the event loop
     amxrt_el_start(); // will block until amxrt_el_stop is called

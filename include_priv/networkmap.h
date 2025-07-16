@@ -85,7 +85,7 @@ extern "C"
 
 #define TYPE_URL_NETWORKMAP "type.googleapis.com/kpi.networkmap.v1.NetworkMap"
 
-void network_Map(amxp_timer_t* timer UNUSED, void* priv UNUSED);
+void networkmap_Topology_event_cb(amxp_timer_t* timer UNUSED, void* priv UNUSED);
 
 #ifdef __cplusplus
 }

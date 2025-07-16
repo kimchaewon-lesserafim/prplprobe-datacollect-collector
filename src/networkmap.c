@@ -61,6 +61,7 @@
 ****************************************************************************/
 
 #include <networkmap.h>
+#include "dc_event.h"
 #define ME "networkmap"
 
 /* define */
@@ -96,6 +97,7 @@ const char* parameters[] = {
     NULL
 };
 
+#ifndef CONFIG_SAH_DATACOLLECT_COLLECTOR_USE_LEGACY_DATA_FORMAT
 static void update_tags(Kpi__Networkmap__V1__NetworkmapNode* kpi, const char* str) {
 
     size_t size = 0;
@@ -109,7 +111,7 @@ static void update_tags(Kpi__Networkmap__V1__NetworkmapNode* kpi, const char* st
         SAH_TRACEZ_ERROR(ME, "amxc_llist_init failure");
     }
 
-    if(AMXC_STRING_SPLIT_OK != amxc_string_split_to_llist(&param_str, &words, ' ')) {
+    if(AMXC_STRING_SPLIT_OK != amxc_string_split_to_llist(&param_str, &words, ',')) {
         SAH_TRACEZ_ERROR(ME, "amxc_string_split_to_llist failure");
     }
 
@@ -145,7 +147,7 @@ static void update_children(Kpi__Networkmap__V1__NetworkmapNode* kpi, const char
         SAH_TRACEZ_ERROR(ME, "amxc_llist_init failure");
     }
 
-    if(AMXC_STRING_SPLIT_OK != amxc_string_split_to_llist(&param_str, &words, ' ')) {
+    if(AMXC_STRING_SPLIT_OK != amxc_string_split_to_llist(&param_str, &words, ',')) {
         SAH_TRACEZ_ERROR(ME, "amxc_string_split_to_llist failure");
     }
 
@@ -182,7 +184,7 @@ static void update_alternative(Kpi__Networkmap__V1__NetworkmapNode* kpi, const c
         SAH_TRACEZ_ERROR(ME, "amxc_llist_init failure");
     }
 
-    if(AMXC_STRING_SPLIT_OK != amxc_string_split_to_llist(&param_str, &words, ' ')) {
+    if(AMXC_STRING_SPLIT_OK != amxc_string_split_to_llist(&param_str, &words, ',')) {
         SAH_TRACEZ_ERROR(ME, "amxc_string_split_to_llist failure");
     }
 
@@ -291,11 +293,12 @@ static void kpi_deallocation(Kpi__Networkmap__V1__NetworkmapNode* kpi) {
 
 }
 
-static void send_Networkmap(amxc_var_t* data) {
+static char* send_Networkmap(amxc_var_t* data) {
     SAH_TRACEZ_INFO(ME, "Sending network map data");
     // ---------------- format data ----------------
     // KPI to recover
     Kpi__Networkmap__V1__NetworkmapNode kpi = KPI__NETWORKMAP__V1__NETWORKMAP_NODE__INIT;
+    char* b64_msg = NULL;
 
 
     kpi.key = (char*) GET_CHAR(data, "Key");
@@ -347,11 +350,7 @@ static void send_Networkmap(amxc_var_t* data) {
     add_event_to_batch(&ce_batch, e_probe);
 
     // generate and send the event (base64 encoded serialized protobuf message)
-    char* b64_msg = gen_message(&ce_batch);
-    if(b64_msg) {
-        dc_logEvent(b64_msg, strlen(b64_msg) + 1, kpi_name);
-        free(b64_msg);
-    }
+    b64_msg = gen_message(&ce_batch);
 
     kpi_deallocation(&kpi);
     free_kpi_otherinfo(&kpi);
@@ -361,7 +360,44 @@ static void send_Networkmap(amxc_var_t* data) {
     del_event(&e_probe);
 
 exit:;
+    return b64_msg;
 }
+#endif
+
+// receives a string separated by spaces: e.g.: "Tag1 Tag2 Tag3" -> [Tag1,Tag2,Tag3]
+static char* convert_string_to_list_legacy_format(char* data_buf) {
+    amxc_llist_t ll_words;
+    amxc_llist_init(&ll_words);
+    amxc_string_t param_str;
+    amxc_string_init(&param_str, 0);
+    amxc_string_setf(&param_str, "%s", data_buf);
+    amxc_string_split_to_llist(&param_str, &ll_words, ' ');
+
+    size_t ll_words_size = amxc_llist_size(&ll_words);
+
+    amxc_string_t val_str;
+    amxc_string_init(&val_str, 0);
+    amxc_string_setf(&val_str, "%s", "[");
+    int i = 1;
+    amxc_llist_for_each(itw, (&ll_words)) {
+        amxc_string_t* it_str = amxc_string_from_llist_it(itw);
+        const char* str_ptr = amxc_string_get(it_str, 0);
+        if(i == (int) ll_words_size) {
+            amxc_string_appendf(&val_str, "%s", str_ptr);
+        } else {
+            amxc_string_appendf(&val_str, "%s,", str_ptr);
+        }
+        i++;
+    }
+    amxc_string_appendf(&val_str, "%s", "]");
+    //char* buf = strdup(amxc_string_get(&val_str, 0));
+    char* buf = amxc_string_take_buffer(&val_str);
+    amxc_string_clean(&val_str);
+    amxc_llist_clean(&ll_words, amxc_string_list_it_free);
+    amxc_string_clean(&param_str);
+    return buf;
+}
+
 
 static void processParameter(amxc_var_t* parameter, amxc_var_t* networkMap) {
     const char* key = amxc_var_key(parameter);
@@ -370,9 +406,15 @@ static void processParameter(amxc_var_t* parameter, amxc_var_t* networkMap) {
         if(key && !strcmp(key, parameters[i])) {
             switch(amxc_var_type_of(parameter)) {
             case AMXC_VAR_ID_CSTRING: {
-                const char* value = amxc_var_get_cstring_t(parameter);
-                if(value) {
-                    amxc_var_add_key(cstring_t, networkMap, parameters[i], value);
+                char* value = amxc_var_get_cstring_t(parameter);
+                if((value != NULL) && (value[0] != '\0')) {
+                    if(!strcmp(key, "Tags") || !strcmp(key, "Alternative")) {
+                        char* converted_val_buf = convert_string_to_list_legacy_format(value);
+                        amxc_var_add_key(cstring_t, networkMap, parameters[i], converted_val_buf);
+                        free(converted_val_buf);
+                    } else {
+                        amxc_var_add_key(cstring_t, networkMap, parameters[i], value);
+                    }
                 }
                 free((char*) value);
                 break;
@@ -454,7 +496,9 @@ static void getChildrenNames(amxc_var_t* children, amxc_var_t* networkMap) {
 
     // Add childrenList to networkMap only if it's not empty
     if(childrenList[0] != '\0') {
-        amxc_var_add_key(cstring_t, networkMap, "Children", childrenList);
+        char* converted_val_buf = convert_string_to_list_legacy_format(childrenList);
+        amxc_var_add_key(cstring_t, networkMap, "Children", converted_val_buf);
+        free(converted_val_buf);
     }
 
     amxc_var_delete(&child);
@@ -470,7 +514,11 @@ static void get_deviceData(amxc_var_t* deviceData, amxc_var_t* networkMap) {
     getChildrenNames(deviceData, networkMap);
 
     // Send the generated network map data
-    send_Networkmap(networkMap);
+    char* b64_msg = NULL;
+#ifndef CONFIG_SAH_DATACOLLECT_COLLECTOR_USE_LEGACY_DATA_FORMAT
+    b64_msg = send_Networkmap(networkMap);
+#endif
+    send_event("Networkmap", "Node", networkMap, b64_msg);
 
     // Clean up networkMap to free allocated memory
     amxc_var_clean(networkMap);
@@ -521,14 +569,17 @@ static void browseTopology(amxc_var_t* data) {
         getChildData(children, &networkMap);
     }
 
-    send_Networkmap(&networkMap);
+    char* b64_msg = NULL;
+#ifndef CONFIG_SAH_DATACOLLECT_COLLECTOR_USE_LEGACY_DATA_FORMAT
+    b64_msg = send_Networkmap(&networkMap);
+#endif
+    send_event("Networkmap", "Node", &networkMap, b64_msg);
+
     amxc_var_clean(&networkMap);
 }
 
-
-//TODO Put on EVENT !
 // Trigger at boot and event
-void network_Map(amxp_timer_t* timer UNUSED, void* priv UNUSED) {
+void networkmap_Topology_event_cb(amxp_timer_t* timer UNUSED, void* priv UNUSED) {
     amxb_bus_ctx_t* bus_ctx = get_bus_ctx();
     if(!bus_ctx) {
         SAH_TRACEZ_ERROR(ME, "Cannot retrieve bus ctx");
