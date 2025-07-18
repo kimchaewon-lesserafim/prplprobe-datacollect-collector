@@ -132,41 +132,33 @@ void init_periodic_event(uint32_t interval, amxp_timer_cb_t cb, void* priv) {
 
 void send_event(const char* coll_name, const char* event_name, amxc_var_t* event_kpi, char* proto_msg) {
     set_timestamp();
-#ifdef CONFIG_SAH_DATACOLLECT_COLLECTOR_USE_LEGACY_DATA_FORMAT
-    (void) proto_msg;
-    char* msg = format_legacy_event(coll_name, event_name, event_kpi);
-    dc_writeMessageData(msg, strlen(msg) + 1, coll_name);
-    char* mqtt_msg = mqtt_format_legacy_event(event_name, event_kpi);
-    SAH_TRACEZ_INFO(ME, "Size = %d: %s", strlen(mqtt_msg), mqtt_msg);
-
-    dc_sendMessageData(mqtt_msg, strlen(mqtt_msg) + 1, coll_name);
-    if(mqtt_msg) {  // free mqtt event buffer
-        free(mqtt_msg);
+    if(event_kpi) {
+        char* msg = format_legacy_event(coll_name, event_name, event_kpi);
+        dc_writeMessageData(msg, strlen(msg) + 1, coll_name);
+        if(msg) {  // free legacy event
+            free(msg);
+        }
     }
-#else
-    (void) event_name;
-    (void) event_kpi;
-    char* msg = proto_msg;
-    dc_logEvent(msg, strlen(msg) + 1, coll_name);
-#endif
-    if(msg) {  // free base64 msg or legacy event
-        free(msg);
+
+    if(proto_msg) {
+        dc_sendMessageData(proto_msg, strlen(proto_msg) + 1, coll_name);
+        if(proto_msg) {  // free base64 protobuf msg
+            free(proto_msg);
+        }
     }
 }
 
 // used for an event that generated multiple events, e.g.: Memory Top10
 void send_batch_event(const char* coll_name, const char* event_name, amxc_llist_t* event_lst, char* proto_msg) {
-#ifdef CONFIG_SAH_DATACOLLECT_COLLECTOR_USE_LEGACY_DATA_FORMAT
-    (void) proto_msg;
-
-    b_event_t* ev = NULL;
-    amxc_llist_iterate(llit, event_lst) {
-        ev = amxc_llist_it_get_data(llit, b_event_t, it);
-        send_event(coll_name, event_name, &ev->kpi_var, NULL);
+    if(event_lst) {
+        b_event_t* ev = NULL;
+        amxc_llist_iterate(llit, event_lst) {
+            ev = amxc_llist_it_get_data(llit, b_event_t, it);
+            send_event(coll_name, event_name, &ev->kpi_var, NULL);
+        }
     }
-#else
-    (void) event_name;
-    (void) event_lst;
-    send_event(coll_name, NULL, NULL, proto_msg);
-#endif
+
+    if(proto_msg) {
+        send_event(coll_name, NULL, NULL, proto_msg);
+    }
 }

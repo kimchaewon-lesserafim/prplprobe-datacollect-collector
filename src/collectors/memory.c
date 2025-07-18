@@ -109,7 +109,7 @@ struct proc {
     int32_t OldUsedMemory; // OldUsedMemory is the previous VMRss specified in KibiBytes
 };
 
-#ifndef CONFIG_SAH_DATACOLLECT_COLLECTOR_USE_LEGACY_DATA_FORMAT
+#ifdef CONFIG_SAH_DATACOLLECT_COLLECTOR_USE_PROTOBUF
 static char* set_mem_Global_protobuf_msg(amxc_var_t* kpi_var) {
     // init ce_batch (of size 10 for Cpu Top10)
     Io__Cloudevents__V1__CloudEventBatch ce_batch = IO__CLOUDEVENTS__V1__CLOUD_EVENT_BATCH__INIT;
@@ -471,7 +471,7 @@ void memory_Leak_event_cb(amxp_timer_t* timer UNUSED, void* priv UNUSED) {
 
     // Format and send Event
     char* b64_msg = NULL;
-#ifndef CONFIG_SAH_DATACOLLECT_COLLECTOR_USE_LEGACY_DATA_FORMAT
+#ifdef CONFIG_SAH_DATACOLLECT_COLLECTOR_USE_PROTOBUF
     b64_msg = set_memleak_protobuf_msg(&memleak_event_list);
 #endif
     send_batch_event("MEMINFOPP", "Leak", &memleak_event_list, b64_msg);
@@ -557,7 +557,7 @@ void memory_Top10_event_cb(amxp_timer_t* timer UNUSED, void* priv UNUSED) {
 
     // Format and send Event
     char* b64_msg = NULL;
-#ifndef CONFIG_SAH_DATACOLLECT_COLLECTOR_USE_LEGACY_DATA_FORMAT
+#ifdef CONFIG_SAH_DATACOLLECT_COLLECTOR_USE_PROTOBUF
     b64_msg = set_mem_Top10_protobuf_msg(&top10_event_list);
 #endif
     send_batch_event("MEMINFOPP", "Top10", &top10_event_list, b64_msg);
@@ -613,7 +613,7 @@ void memory_Global_event_cb(amxp_timer_t* timer UNUSED, void* priv UNUSED) {
 
     // Format and send Event
     char* b64_msg = NULL;
-#ifndef CONFIG_SAH_DATACOLLECT_COLLECTOR_USE_LEGACY_DATA_FORMAT
+#ifdef CONFIG_SAH_DATACOLLECT_COLLECTOR_USE_PROTOBUF
     b64_msg = set_mem_Global_protobuf_msg(&kpi_var);
 #endif
     send_event("MEMINFO", "Global", &kpi_var, b64_msg);

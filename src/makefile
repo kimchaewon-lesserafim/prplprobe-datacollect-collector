@@ -16,11 +16,14 @@ INCDIRS = $(INCDIR_PRIV) $(PROTO_SRCDIR) $(if $(STAGINGDIR), $(STAGINGDIR)/inclu
 STAGING_LIBDIR = $(if $(STAGINGDIR), -L$(STAGINGDIR)/lib) $(if $(STAGINGDIR), -L$(STAGINGDIR)/usr/lib)
 
 # files
-SOURCES = $(wildcard $(SRCDIR)/*.c)
-SOURCES += $(wildcard $(SRCDIR)/wifi/*.c)
+SOURCES = $(wildcard $(SRCDIR)/collectors/*.c) \
+          $(wildcard $(SRCDIR)/collectors/wifi/*.c) \
+          $(wildcard $(SRCDIR)/event/*.c) \
+          $(wildcard $(SRCDIR)/event/format/*.c)
 
-ifeq ($(CONFIG_SAH_DATACOLLECT_COLLECTOR_USE_LEGACY_DATA_FORMAT),y)
-    SOURCES += $(wildcard $(SRCDIR)/event_format/*.c)
+ifeq ($(CONFIG_SAH_DATACOLLECT_COLLECTOR_USE_PROTOBUF),y)
+    SOURCES += $(wildcard $(SRCDIR)/protobuf/*.c)
+    CFLAGS += -DCONFIG_SAH_DATACOLLECT_COLLECTOR_USE_PROTOBUF
 endif
 
 PROTO_SOURCES = $(wildcard $(PROTO_SRCDIR)/*pb-c.c)
@@ -58,6 +61,10 @@ $(OBJDIR)/%.o: $(SRCDIR)/%.c | $(OBJDIR)/
 	@$(CC) $(CFLAGS) -MM -MP -MT '$(@) $(@:.o=.d)' -MF $(@:.o=.d) $(<)
 
 $(OBJDIR)/%.o: $(SRCDIR)/*/%.c | $(OBJDIR)/
+	$(CC) $(CFLAGS) -c -o $@ $<
+	@$(CC) $(CFLAGS) -MM -MP -MT '$(@) $(@:.o=.d)' -MF $(@:.o=.d) $(<)
+
+$(OBJDIR)/%.o: $(SRCDIR)/*/*/%.c | $(OBJDIR)/
 	$(CC) $(CFLAGS) -c -o $@ $<
 	@$(CC) $(CFLAGS) -MM -MP -MT '$(@) $(@:.o=.d)' -MF $(@:.o=.d) $(<)
 

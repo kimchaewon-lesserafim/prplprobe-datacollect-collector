@@ -97,7 +97,7 @@ const char* parameters[] = {
     NULL
 };
 
-#ifndef CONFIG_SAH_DATACOLLECT_COLLECTOR_USE_LEGACY_DATA_FORMAT
+#ifdef CONFIG_SAH_DATACOLLECT_COLLECTOR_USE_PROTOBUF
 static void update_tags(Kpi__Networkmap__V1__NetworkmapNode* kpi, const char* str) {
 
     size_t size = 0;
@@ -515,7 +515,7 @@ static void get_deviceData(amxc_var_t* deviceData, amxc_var_t* networkMap) {
 
     // Send the generated network map data
     char* b64_msg = NULL;
-#ifndef CONFIG_SAH_DATACOLLECT_COLLECTOR_USE_LEGACY_DATA_FORMAT
+#ifdef CONFIG_SAH_DATACOLLECT_COLLECTOR_USE_PROTOBUF
     b64_msg = send_Networkmap(networkMap);
 #endif
     send_event("Networkmap", "Node", networkMap, b64_msg);
@@ -570,7 +570,7 @@ static void browseTopology(amxc_var_t* data) {
     }
 
     char* b64_msg = NULL;
-#ifndef CONFIG_SAH_DATACOLLECT_COLLECTOR_USE_LEGACY_DATA_FORMAT
+#ifdef CONFIG_SAH_DATACOLLECT_COLLECTOR_USE_PROTOBUF
     b64_msg = send_Networkmap(&networkMap);
 #endif
     send_event("Networkmap", "Node", &networkMap, b64_msg);

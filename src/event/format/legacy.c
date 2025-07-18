@@ -101,7 +101,7 @@ char* format_legacy_event(const char* coll_name, const char* event_name, amxc_va
 
     amxc_htable_t* htable = amxc_var_get_amxc_htable_t(event_kpi);
     size_t htable_size = amxc_htable_size(htable);
-    SAH_TRACEZ_INFO(ME, "htable size = %d", htable_size);
+    SAH_TRACEZ_INFO(ME, "htable size = %zu", htable_size);
     amxc_htable_for_each(it, htable) {
         const char* key = amxc_htable_it_get_key(it);
         amxc_string_appendf(&new_event, ", %s =", key);

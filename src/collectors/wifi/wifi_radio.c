@@ -65,7 +65,7 @@
 #include "dc_event.h"
 #define ME "wifi"
 
-#ifndef CONFIG_SAH_DATACOLLECT_COLLECTOR_USE_LEGACY_DATA_FORMAT
+#ifdef CONFIG_SAH_DATACOLLECT_COLLECTOR_USE_PROTOBUF
 static char* set_Radio_protobuf_msg(amxc_var_t* data) {
     SAH_TRACEZ_INFO(ME, "Sending wifi Radio data");
     // ---------------- format data ----------------
@@ -175,7 +175,7 @@ void wifiRadioCallBack (const amxb_bus_ctx_t* bus_ctx, amxb_request_t* req, UNUS
         // amxc_var_dump(&radio, STDOUT_FILENO);
         // Format and send Event
         char* b64_msg = NULL;
- #ifndef CONFIG_SAH_DATACOLLECT_COLLECTOR_USE_LEGACY_DATA_FORMAT
+ #ifdef CONFIG_SAH_DATACOLLECT_COLLECTOR_USE_PROTOBUF
         b64_msg = set_Radio_protobuf_msg(&radio);
  #endif
         send_event("WIFI", "Radio", &radio, b64_msg);

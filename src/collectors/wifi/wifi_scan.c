@@ -70,7 +70,7 @@ uint32_t scanCountWifi0 = 0;
 uint32_t scanCountWifi1 = 0;
 uint32_t scanCountWifi2 = 0;
 
-#ifndef CONFIG_SAH_DATACOLLECT_COLLECTOR_USE_LEGACY_DATA_FORMAT
+#ifdef CONFIG_SAH_DATACOLLECT_COLLECTOR_USE_PROTOBUF
 static char* set_Scan_protobuf_msg(amxc_var_t* data) {
 
     SAH_TRACEZ_INFO(ME, "Sending wifi Scan data");
@@ -178,7 +178,7 @@ void wifiScanCallBack (const amxb_bus_ctx_t* bus_ctx, amxb_request_t* req, UNUSE
         }
         // Format and send Event
         char* b64_msg = NULL;
-#ifndef CONFIG_SAH_DATACOLLECT_COLLECTOR_USE_LEGACY_DATA_FORMAT
+#ifdef CONFIG_SAH_DATACOLLECT_COLLECTOR_USE_PROTOBUF
         b64_msg = set_Scan_protobuf_msg(&scan);
 #endif
         send_event("WIFI", "Scan", &scan, b64_msg);
@@ -223,7 +223,7 @@ void wifiScanCallBack (const amxb_bus_ctx_t* bus_ctx, amxb_request_t* req, UNUSE
             amxc_var_add_key(uint32_t, &scan_count, "SSIDCount", scanCountWifi2);
         }
         char* b64_msg = NULL;
-#ifndef CONFIG_SAH_DATACOLLECT_COLLECTOR_USE_LEGACY_DATA_FORMAT
+#ifdef CONFIG_SAH_DATACOLLECT_COLLECTOR_USE_PROTOBUF
         b64_msg = set_ScanCount_protobuf_msg(&scan_count);
 #endif
         send_event("WIFI", "ScanCount", &scan_count, b64_msg);

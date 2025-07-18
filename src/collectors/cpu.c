@@ -317,7 +317,7 @@ static void removeChar(char* str, char garbage) {
 #define TYPE_URL_CPUPP_TOP10 "type.googleapis.com/kpi.cpupp.v1.CpuppTop10"
 #define TYPE_URL_CPU_GLOBAL "type.googleapis.com/kpi.cpu.v1.CpuGlobal"
 
-#ifndef CONFIG_SAH_DATACOLLECT_COLLECTOR_USE_LEGACY_DATA_FORMAT
+#ifdef CONFIG_SAH_DATACOLLECT_COLLECTOR_USE_PROTOBUF
 static char* set_cpu_Global_protobuf_msg(amxc_var_t* kpi_var) {
     // init ce_batch (of size 10 for Cpu Top10)
     Io__Cloudevents__V1__CloudEventBatch ce_batch = IO__CLOUDEVENTS__V1__CLOUD_EVENT_BATCH__INIT;
@@ -483,7 +483,7 @@ void cpu_Top10_event_cb(amxp_timer_t* timer UNUSED, void* priv UNUSED) {
 
     // Format and send Event
     char* b64_msg = NULL;
-#ifndef CONFIG_SAH_DATACOLLECT_COLLECTOR_USE_LEGACY_DATA_FORMAT
+#ifdef CONFIG_SAH_DATACOLLECT_COLLECTOR_USE_PROTOBUF
     b64_msg = set_cpu_Top10_protobuf_msg(&top10_cpu_event_list);
 #endif
     send_batch_event("CPU", "Top10", &top10_cpu_event_list, b64_msg);
@@ -551,7 +551,7 @@ void cpu_Global_event_cb(amxp_timer_t* timer UNUSED, void* priv UNUSED) {
 
     // Format and send Event
     char* b64_msg = NULL;
-#ifndef CONFIG_SAH_DATACOLLECT_COLLECTOR_USE_LEGACY_DATA_FORMAT
+#ifdef CONFIG_SAH_DATACOLLECT_COLLECTOR_USE_PROTOBUF
     b64_msg = set_cpu_Global_protobuf_msg(&kpi_var);
 #endif
     send_event("CPU", "Global", &kpi_var, b64_msg);

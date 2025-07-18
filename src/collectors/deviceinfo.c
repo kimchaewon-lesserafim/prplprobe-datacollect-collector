@@ -128,7 +128,7 @@ device_info_t* get_deviceinfo(void) {
     return &deviceinfo;
 }
 
-#ifndef CONFIG_SAH_DATACOLLECT_COLLECTOR_USE_LEGACY_DATA_FORMAT
+#ifdef CONFIG_SAH_DATACOLLECT_COLLECTOR_USE_PROTOBUF
 static char* set_deviceInfo_protobuf_msg(amxc_var_t* kpi_var) {
     // Init the event
     Prplprobe__Internal__V1__Event e_device_info = PRPLPROBE__INTERNAL__V1__EVENT__INIT;
@@ -193,7 +193,7 @@ void device_Info(void) {
 
     // Format and send Event
     char* b64_msg = NULL;
-#ifndef CONFIG_SAH_DATACOLLECT_COLLECTOR_USE_LEGACY_DATA_FORMAT
+#ifdef CONFIG_SAH_DATACOLLECT_COLLECTOR_USE_PROTOBUF
     b64_msg = set_deviceInfo_protobuf_msg(&kpi_var);
 #endif
     send_event("device", "Info", &kpi_var, b64_msg);

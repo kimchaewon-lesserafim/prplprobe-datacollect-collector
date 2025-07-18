@@ -66,7 +66,7 @@
 
 #define ME "wifi"
 
-#ifndef CONFIG_SAH_DATACOLLECT_COLLECTOR_USE_LEGACY_DATA_FORMAT
+#ifdef CONFIG_SAH_DATACOLLECT_COLLECTOR_USE_PROTOBUF
 static char* send_InterfaceStats(amxc_var_t* data) {
     SAH_TRACEZ_INFO(ME, "Sending wifi InterfaceStats data");
     // ---------------- format data ----------------
@@ -208,7 +208,7 @@ void wifiInterfaceStatsCallBack (const amxb_bus_ctx_t* bus_ctx, amxb_request_t* 
         // amxc_var_dump(&interface_stats, STDOUT_FILENO);
 
         char* b64_msg = NULL;
-#ifndef CONFIG_SAH_DATACOLLECT_COLLECTOR_USE_LEGACY_DATA_FORMAT
+#ifdef CONFIG_SAH_DATACOLLECT_COLLECTOR_USE_PROTOBUF
         b64_msg = send_InterfaceStats(&interface_stats);
 #endif
         send_event("WIFI", "InterfaceStats", &interface_stats, b64_msg);
