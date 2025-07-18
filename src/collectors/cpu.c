@@ -486,7 +486,7 @@ void cpu_Top10_event_cb(amxp_timer_t* timer UNUSED, void* priv UNUSED) {
 #ifdef CONFIG_SAH_DATACOLLECT_COLLECTOR_USE_PROTOBUF
     b64_msg = set_cpu_Top10_protobuf_msg(&top10_cpu_event_list);
 #endif
-    send_batch_event("CPU", "Top10", &top10_cpu_event_list, b64_msg);
+    send_batch_event("CPUPP", "Top10", &top10_cpu_event_list, b64_msg);
 
     // delete batch event list
     del_batch_event_list(&top10_cpu_event_list);
