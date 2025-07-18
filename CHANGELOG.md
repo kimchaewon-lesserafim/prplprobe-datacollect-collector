@@ -8,6 +8,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.5.1 - 2025-07-18(13:21:07 +0000)
+
+### Other
+
+- - [prpl][collector] - Part2 Legacy format
+- - Support legacy data format for networkmap
+- - [Prpl][Collector] - change config option for protobuf data
+
 ## Release v1.5.0 - 2025-07-08(12:08:43 +0000)
 
 ### Other
